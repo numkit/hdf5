@@ -56,11 +56,14 @@ void encodeValueForWrite(const Value &data, const keel::hdf5::Datatype &targetDt
     }
 
     if (targetDt.kind == TypeClass::Reference) {
-        if (!data.isNumeric() || data.rawBytes() < numel * targetDt.byte_size) {
+        const keel::ByteRef refBytes = data.byteView();
+        if (!data.isNumeric() || refBytes.size() < numel * targetDt.byte_size) {
             throwH5Error(fnName, "reference data must be a uint8 buffer of raw reference bytes", "badRefData");
         }
         outRaw.resize(numel * targetDt.byte_size);
-        keel::mem_copy(outRaw.data(), data.rawData(), outRaw.size());
+        if (!outRaw.empty()) {
+            keel::mem_copy(outRaw.data(), refBytes.data(), outRaw.size());
+        }
         return;
     }
 
@@ -82,7 +85,7 @@ void encodeValueForWrite(const Value &data, const keel::hdf5::Datatype &targetDt
             return;
         }
         const Datatype srcDt = valueTypeToHdf5Datatype(data);
-        auto err = convert_elements(srcDt, keel::ByteRef(static_cast<const keel::u8 *>(data.rawData()), data.rawBytes()),
+        auto err = convert_elements(srcDt, data.byteView(),
                                     targetDt, outRaw.as_mut_ref(), numel);
         if (err.is_err()) throwFromKeelError(fnName, err);
         return;
@@ -419,7 +422,7 @@ void h5d_read(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value> 
                 keel::hdf5::Datatype memDt;
                 if (classifyNumericHdf5Type(readDt, vt, memDt)) {
                     Value out = Value::matrixND(outColDims.data(), keel::as<keel::i32>(outColDims.size()), vt, mr);
-                    keel::MutByteRef dst(static_cast<keel::u8 *>(out.rawDataMut()), out.rawBytes());
+                    keel::MutByteRef dst = out.byteViewMut();
                     auto err = d.dataset.read(memDt, msp->dataspace, fileSp, dst);
                     if (err.is_err()) throwFromKeelError("H5D.read", err);
                     outs[0] = keel::move(out);

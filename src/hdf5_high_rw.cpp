@@ -7,6 +7,8 @@
 
 #include <keel/arena.h>
 
+#include <numkit/value/argcheck.hpp>
+
 namespace numkit::hdf5 {
 
 namespace {
@@ -165,112 +167,113 @@ void h5create(const Value &filenameVal, const Value &dsetVal, const Value &szArg
     const Value *fillValPtr = nullptr;
     keel::hdf5::CharEncoding textEnc = keel::hdf5::CharEncoding::Utf8;
 
-    for (keel::usize p = 0u; p < opts.size(); p += 2u) {
-        const keel::String key = requireScalarText(opts[p], "h5create", "parameter name");
-        const Value &val = opts[p + 1u];
-
-        if (key.equals_ignore_ascii_case("Datatype")) {
-            const keel::String dtName = requireScalarText(val, "h5create", "Datatype");
-            dtype = parseRefDatatypeName(dtName.as_ref(), "h5create");
-        } else if (key.equals_ignore_ascii_case("ChunkSize")) {
-            if (!val.isNumeric() || val.numel() != rank) {
-                throwH5Error("h5create", "ChunkSize must be a numeric vector matching dataset rank", "badChunkSize");
-            }
-            cChunkDims.resize(rank);
-            keel::ArenaTemp chunkScratch = keel::get_scratch(mr);
-            const auto valD = val.viewDouble(chunkScratch);
-            for (keel::usize i = 0; i < rank; ++i) {
-                const keel::f64 cd = valD[rank - 1u - i];
-                if (!keel::is_finite(cd) || cd <= 0.0 || keel::as<keel::f64>(keel::as<keel::u64>(cd)) != cd) {
-                    throwH5Error("h5create", "ChunkSize elements must be finite positive integers", "badChunkSize");
+    argcheck::ArgParser parser(opts, "h5create", 4u);
+    parser.forEachRawNvPair(
+        [&](keel::StringRef key, const Value &val) {
+            if (key.equals_ignore_ascii_case("Datatype")) {
+                const keel::String dtName = requireScalarText(val, "h5create", "Datatype");
+                dtype = parseRefDatatypeName(dtName.as_ref(), "h5create");
+            } else if (key.equals_ignore_ascii_case("ChunkSize")) {
+                if (!val.isNumeric() || val.numel() != rank) {
+                    throwH5Error("h5create", "ChunkSize must be a numeric vector matching dataset rank", "badChunkSize");
                 }
-                cChunkDims[i] = keel::as<keel::u64>(cd);
-                if (cMaxDims[i] != keel::hdf5::kUnlimitedDim && cChunkDims[i] > cMaxDims[i]) {
-                    throwH5Error("h5create", "ChunkSize cannot exceed fixed dataset size", "chunkExceedsSize");
+                cChunkDims.resize(rank);
+                keel::ArenaTemp chunkScratch = keel::get_scratch(mr);
+                const auto valD = val.viewDouble(chunkScratch);
+                for (keel::usize i = 0; i < rank; ++i) {
+                    const keel::f64 cd = valD[rank - 1u - i];
+                    if (!keel::is_finite(cd) || cd <= 0.0 || keel::as<keel::f64>(keel::as<keel::u64>(cd)) != cd) {
+                        throwH5Error("h5create", "ChunkSize elements must be finite positive integers", "badChunkSize");
+                    }
+                    cChunkDims[i] = keel::as<keel::u64>(cd);
+                    if (cMaxDims[i] != keel::hdf5::kUnlimitedDim && cChunkDims[i] > cMaxDims[i]) {
+                        throwH5Error("h5create", "ChunkSize cannot exceed fixed dataset size", "chunkExceedsSize");
+                    }
                 }
-            }
-            hasChunk = true;
-        } else if (key.equals_ignore_ascii_case("Deflate")) {
-            if (!val.isNumeric() || val.numel() != 1u) {
-                throwH5Error("h5create", "Deflate must be a scalar integer in 0..9", "badDeflate");
-            }
-            const keel::f64 lv = val.toScalar();
-            if (!keel::is_finite(lv) || lv < 0.0 || lv > 9.0 || keel::as<keel::f64>(keel::as<keel::u32>(lv)) != lv) {
-                throwH5Error("h5create", "Deflate level must be an integer between 0 and 9", "badDeflate");
-            }
-            hasDeflate = true;
-            deflateLevel = keel::as<keel::u32>(lv);
-        } else if (key.equals_ignore_ascii_case("Shuffle")) {
-            if ((!val.isLogical() && !val.isNumeric()) || val.numel() != 1u) {
-                throwH5Error("h5create", "Shuffle must be a logical or numeric scalar", "badShuffle");
-            }
-            useShuffle = val.isLogical() ? val.toBool() : (val.toScalar() != 0.0);
-        } else if (key.equals_ignore_ascii_case("Fletcher32")) {
-            if ((!val.isLogical() && !val.isNumeric()) || val.numel() != 1u) {
-                throwH5Error("h5create", "Fletcher32 must be a logical or numeric scalar", "badFletcher32");
-            }
-            useFletcher32 = val.isLogical() ? val.toBool() : (val.toScalar() != 0.0);
-        } else if (key.equals_ignore_ascii_case("CustomFilterID")) {
-            if (!val.isNumeric() || val.numel() != 1u) {
-                throwH5Error("h5create", "CustomFilterID must be a positive integer scalar", "badCustomFilterID");
-            }
-            const keel::f64 fid = val.toScalar();
-            if (!keel::is_finite(fid) || fid < 1.0 || fid > 65535.0 ||
-                keel::as<keel::f64>(keel::as<keel::u16>(fid)) != fid) {
-                throwH5Error("h5create", "CustomFilterID must be an integer in 1..65535", "badCustomFilterID");
-            }
-            hasCustomFilterId = true;
-            customFilterId = keel::as<keel::u16>(fid);
-        } else if (key.equals_ignore_ascii_case("CustomFilterParameters")) {
-            if (!val.isNumeric()) {
-                throwH5Error("h5create", "CustomFilterParameters must be numeric", "badCustomFilterParameters");
-            }
-            hasCustomFilterParams = true;
-            customFilterCd.clear();
-            customFilterCd.reserve(val.numel());
-            keel::ArenaTemp cfScratch = keel::get_scratch(mr);
-            const auto valD = val.viewDouble(cfScratch);
-            for (keel::usize i = 0; i < val.numel(); ++i) {
-                const keel::f64 pv = valD[i];
-                if (!keel::is_finite(pv) || pv < 0.0 || pv > 4294967295.0) {
-                    throwH5Error("h5create", "CustomFilterParameters values must be uint32-compatible non-negative integers",
-                                 "badCustomFilterParameters");
+                hasChunk = true;
+            } else if (key.equals_ignore_ascii_case("Deflate")) {
+                if (!val.isNumeric() || val.numel() != 1u) {
+                    throwH5Error("h5create", "Deflate must be a scalar integer in 0..9", "badDeflate");
                 }
-                customFilterCd.push_back(keel::as<keel::u32>(pv));
-            }
-        } else if (key.equals_ignore_ascii_case("SZIPEncodingMethod")) {
-            const keel::String sm = requireScalarText(val, "h5create", "SZIPEncodingMethod");
-            if (sm.equals_ignore_ascii_case("entropy")) {
-                szipOptionMask = 4u;
-            } else if (sm.equals_ignore_ascii_case("nearestneighbor")) {
-                szipOptionMask = 32u;
+                const keel::f64 lv = val.toScalar();
+                if (!keel::is_finite(lv) || lv < 0.0 || lv > 9.0 || keel::as<keel::f64>(keel::as<keel::u32>(lv)) != lv) {
+                    throwH5Error("h5create", "Deflate level must be an integer between 0 and 9", "badDeflate");
+                }
+                hasDeflate = true;
+                deflateLevel = keel::as<keel::u32>(lv);
+            } else if (key.equals_ignore_ascii_case("Shuffle")) {
+                if ((!val.isLogical() && !val.isNumeric()) || val.numel() != 1u) {
+                    throwH5Error("h5create", "Shuffle must be a logical or numeric scalar", "badShuffle");
+                }
+                useShuffle = val.isLogical() ? val.toBool() : (val.toScalar() != 0.0);
+            } else if (key.equals_ignore_ascii_case("Fletcher32")) {
+                if ((!val.isLogical() && !val.isNumeric()) || val.numel() != 1u) {
+                    throwH5Error("h5create", "Fletcher32 must be a logical or numeric scalar", "badFletcher32");
+                }
+                useFletcher32 = val.isLogical() ? val.toBool() : (val.toScalar() != 0.0);
+            } else if (key.equals_ignore_ascii_case("CustomFilterID")) {
+                if (!val.isNumeric() || val.numel() != 1u) {
+                    throwH5Error("h5create", "CustomFilterID must be a positive integer scalar", "badCustomFilterID");
+                }
+                const keel::f64 fid = val.toScalar();
+                if (!keel::is_finite(fid) || fid < 1.0 || fid > 65535.0 ||
+                    keel::as<keel::f64>(keel::as<keel::u16>(fid)) != fid) {
+                    throwH5Error("h5create", "CustomFilterID must be an integer in 1..65535", "badCustomFilterID");
+                }
+                hasCustomFilterId = true;
+                customFilterId = keel::as<keel::u16>(fid);
+            } else if (key.equals_ignore_ascii_case("CustomFilterParameters")) {
+                if (!val.isNumeric()) {
+                    throwH5Error("h5create", "CustomFilterParameters must be numeric", "badCustomFilterParameters");
+                }
+                hasCustomFilterParams = true;
+                customFilterCd.clear();
+                customFilterCd.reserve(val.numel());
+                keel::ArenaTemp cfScratch = keel::get_scratch(mr);
+                const auto valD = val.viewDouble(cfScratch);
+                for (keel::usize i = 0; i < val.numel(); ++i) {
+                    const keel::f64 pv = valD[i];
+                    if (!keel::is_finite(pv) || pv < 0.0 || pv > 4294967295.0) {
+                        throwH5Error("h5create", "CustomFilterParameters values must be uint32-compatible non-negative integers",
+                                     "badCustomFilterParameters");
+                    }
+                    customFilterCd.push_back(keel::as<keel::u32>(pv));
+                }
+            } else if (key.equals_ignore_ascii_case("SZIPEncodingMethod")) {
+                const keel::String sm = requireScalarText(val, "h5create", "SZIPEncodingMethod");
+                if (sm.equals_ignore_ascii_case("entropy")) {
+                    szipOptionMask = 4u;
+                } else if (sm.equals_ignore_ascii_case("nearestneighbor")) {
+                    szipOptionMask = 32u;
+                } else {
+                    throwH5Error("h5create", "SZIPEncodingMethod must be 'entropy' or 'nearestneighbor'",
+                                 "badSZIPEncodingMethod");
+                }
+                hasSzipMethod = true;
+            } else if (key.equals_ignore_ascii_case("SZIPPixelsPerBlock")) {
+                if (!val.isNumeric() || val.numel() != 1u) {
+                    throwH5Error("h5create", "SZIPPixelsPerBlock must be an even integer in 2..32", "badSZIPPixelsPerBlock");
+                }
+                const keel::f64 ppb = val.toScalar();
+                const keel::u32 ip = keel::as<keel::u32>(ppb);
+                if (!keel::is_finite(ppb) || ppb < 2.0 || ppb > 32.0 || keel::as<keel::f64>(ip) != ppb || (ip & 1u) != 0u) {
+                    throwH5Error("h5create", "SZIPPixelsPerBlock must be an even integer in 2..32", "badSZIPPixelsPerBlock");
+                }
+                hasSzipPpb = true;
+                szipPixelsPerBlock = ip;
+            } else if (key.equals_ignore_ascii_case("FillValue")) {
+                hasFill = true;
+                fillValPtr = &val;
+            } else if (key.equals_ignore_ascii_case("TextEncoding")) {
+                const keel::String enc = requireScalarText(val, "h5create", "TextEncoding");
+                textEnc = enc.equals_ignore_ascii_case("system") ? keel::hdf5::CharEncoding::Ascii
+                                                                 : keel::hdf5::CharEncoding::Utf8;
             } else {
-                throwH5Error("h5create", "SZIPEncodingMethod must be 'entropy' or 'nearestneighbor'",
-                             "badSZIPEncodingMethod");
+                throwH5Error("h5create", keel::format("unknown parameter '{}'", key), "unknownOption");
             }
-            hasSzipMethod = true;
-        } else if (key.equals_ignore_ascii_case("SZIPPixelsPerBlock")) {
-            if (!val.isNumeric() || val.numel() != 1u) {
-                throwH5Error("h5create", "SZIPPixelsPerBlock must be an even integer in 2..32", "badSZIPPixelsPerBlock");
-            }
-            const keel::f64 ppb = val.toScalar();
-            const keel::u32 ip = keel::as<keel::u32>(ppb);
-            if (!keel::is_finite(ppb) || ppb < 2.0 || ppb > 32.0 || keel::as<keel::f64>(ip) != ppb || (ip & 1u) != 0u) {
-                throwH5Error("h5create", "SZIPPixelsPerBlock must be an even integer in 2..32", "badSZIPPixelsPerBlock");
-            }
-            hasSzipPpb = true;
-            szipPixelsPerBlock = ip;
-        } else if (key.equals_ignore_ascii_case("FillValue")) {
-            hasFill = true;
-            fillValPtr = &val;
-        } else if (key.equals_ignore_ascii_case("TextEncoding")) {
-            const keel::String enc = requireScalarText(val, "h5create", "TextEncoding");
-            textEnc = enc.equals_ignore_ascii_case("system") ? keel::hdf5::CharEncoding::Ascii
-                                                             : keel::hdf5::CharEncoding::Utf8;
-        } else {
-            throwH5Error("h5create", keel::format("unknown parameter '{}'", key.as_ref()), "unknownOption");
-        }
-    }
+        },
+        "nk:imagesci:h5create:badTextArg",
+        "nk:imagesci:h5create:oddNameValue");
 
     if (hasCustomFilterParams && !hasCustomFilterId) {
         throwH5Error("h5create", "CustomFilterParameters requires CustomFilterID", "missingCustomFilterID");
@@ -539,8 +542,7 @@ void h5write(const Value &filenameVal, const Value &dsetVal, const Value &data,
             if (werr.is_err()) throwFromKeelError("h5write", werr);
         } else {
             const keel::hdf5::Datatype memDt = valueTypeToHdf5Datatype(data);
-            auto werr = ds.write(memDt, *msp, fileSpace,
-                                 keel::ByteRef(static_cast<const keel::u8 *>(data.rawData()), data.rawBytes()));
+            auto werr = ds.write(memDt, *msp, fileSpace, data.byteView());
             if (werr.is_err()) throwFromKeelError("h5write", werr);
         }
     } else {

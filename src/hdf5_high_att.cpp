@@ -175,7 +175,7 @@ Value decodeMemoryElementsToValue(const keel::hdf5::Datatype &dt, keel::ByteRef 
                         ? Value::matrixNDUninit(mDims.data(), nd, vt, mr)
                         : Value::matrixND(mDims.data(), nd, vt, mr);
         if (numel == 0u) return out;
-        keel::MutByteRef dstBuf(static_cast<keel::u8 *>(out.rawDataMut()), out.rawBytes());
+        keel::MutByteRef dstBuf = out.byteViewMut();
         if (optDataset && optFileSpace) {
             const keel::u64 flatN = keel::as<keel::u64>(numel);
             auto msp = Dataspace::simple(keel::ArrayRef<const keel::u64>(&flatN, 1u), {}, mr);
@@ -545,8 +545,7 @@ void writeOrReplaceAttributeOn(OwnerHandle &owner, keel::StringRef attrName, con
             auto werr = aRes->write_from(Datatype::uint8(), keel::ByteRef(&bv, 1u));
             if (werr.is_err()) throwFromKeelError("h5writeatt", werr);
         } else {
-            auto werr = aRes->write_from(
-                dt, keel::ByteRef(static_cast<const keel::u8 *>(val.rawData()), val.rawBytes()));
+            auto werr = aRes->write_from(dt, val.byteView());
             if (werr.is_err()) throwFromKeelError("h5writeatt", werr);
         }
         return;

@@ -7,6 +7,8 @@
 #include <keel/arena.h>
 #include <keel/hash_map.h>
 
+#include <numkit/value/argcheck.hpp>
+
 namespace numkit::hdf5 {
 
 namespace {
@@ -656,15 +658,16 @@ void h5disp(const Value &filename, keel::FunctionRef<void(keel::StringRef)> out,
             }
         }
     }
-    while (idx < opts.size()) {
-        if (idx + 1u >= opts.size()) throwH5Error("h5disp", "missing parameter value", "badOption");
-        const keel::String opt = requireScalarText(opts[idx], "h5disp", "option");
-        if (!opt.equals_ignore_ascii_case("TextEncoding")) {
-            throwH5Error("h5disp", keel::format("unknown parameter '{}'", opt.as_ref()), "unknownOption");
-        }
-        (void)requireScalarText(opts[idx + 1u], "h5disp", "TextEncoding");
-        idx += 2u;
-    }
+    argcheck::ArgParser parser(opts.slice(idx), "h5disp", 2u + idx);
+    parser.forEachRawNvPair(
+        [&](keel::StringRef opt, const Value &val) {
+            if (!opt.equals_ignore_ascii_case("TextEncoding")) {
+                throwH5Error("h5disp", keel::format("unknown parameter '{}'", opt), "unknownOption");
+            }
+            (void)requireScalarText(val, "h5disp", "TextEncoding");
+        },
+        "nk:imagesci:h5disp:badOption",
+        "nk:imagesci:h5disp:badOption");
 
     const Value infoVal = h5info(filename, Value::fromString(loc.as_ref(), mr), {}, fs, mr);
 

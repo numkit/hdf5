@@ -52,16 +52,17 @@ void h5r_dereference(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<
     const Value &refVal = args[rtIdx + 1u];
     if (!refVal.isNumeric()) throwH5Error("H5R.dereference", "ref must be a uint8 buffer");
 
+    const keel::ByteRef refBytes = refVal.byteView();
     keel::hdf5::Addr targetAddr = keel::hdf5::kUndefAddr;
     if (refType == 0) {
-        if (refVal.rawBytes() < 8u) throwH5Error("H5R.dereference", "object ref must be 8 bytes");
+        if (refBytes.size() < 8u) throwH5Error("H5R.dereference", "object ref must be 8 bytes");
         keel::hdf5::ObjectRef oref{};
-        keel::mem_copy(&oref, refVal.rawData(), 8u);
+        keel::mem_copy(&oref, refBytes.data(), 8u);
         targetAddr = oref.obj_addr;
     } else if (refType == 1) {
-        if (refVal.rawBytes() < 12u) throwH5Error("H5R.dereference", "region ref must be 12 bytes");
+        if (refBytes.size() < 12u) throwH5Error("H5R.dereference", "region ref must be 12 bytes");
         keel::hdf5::RegionRef rref{};
-        keel::mem_copy(&rref, refVal.rawData(), 12u);
+        keel::mem_copy(&rref, refBytes.data(), 12u);
         auto rr = loc.fileBox->file.deref_region(rref, mr);
         if (!rr.is_ok()) throwFromKeelError("H5R.dereference", rr.error());
         targetAddr = rr->dataset_addr;
@@ -82,9 +83,10 @@ void h5r_get_region(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<V
         throwH5Error("H5R.get_region", "ref_type must be H5R_DATASET_REGION");
     }
     const Value &refVal = args[2];
-    if (!refVal.isNumeric() || refVal.rawBytes() < 12u) throwH5Error("H5R.get_region", "region ref must be 12 bytes");
+    const keel::ByteRef refBytes = refVal.byteView();
+    if (!refVal.isNumeric() || refBytes.size() < 12u) throwH5Error("H5R.get_region", "region ref must be 12 bytes");
     keel::hdf5::RegionRef rref{};
-    keel::mem_copy(&rref, refVal.rawData(), 12u);
+    keel::mem_copy(&rref, refBytes.data(), 12u);
 
     auto rr = loc.fileBox->file.deref_region(rref, mr);
     if (!rr.is_ok()) throwFromKeelError("H5R.get_region", rr.error());
@@ -108,9 +110,10 @@ void h5r_get_obj_type(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef
         outs[0] = Value::scalar(1.0, mr);
         return;
     }
-    if (refVal.rawBytes() < 8u) throwH5Error("H5R.get_obj_type", "object ref must be 8 bytes");
+    const keel::ByteRef refBytes = refVal.byteView();
+    if (refBytes.size() < 8u) throwH5Error("H5R.get_obj_type", "object ref must be 8 bytes");
     keel::hdf5::ObjectRef oref{};
-    keel::mem_copy(&oref, refVal.rawData(), 8u);
+    keel::mem_copy(&oref, refBytes.data(), 8u);
     auto oi = loc.fileBox->file.deref_info(oref);
     if (!oi.is_ok()) throwFromKeelError("H5R.get_obj_type", oi.error());
     keel::i32 code = -1;
@@ -130,14 +133,15 @@ void h5r_get_name(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Val
     const Value &refVal = args[2];
     if (!refVal.isNumeric()) throwH5Error("H5R.get_name", "ref must be numeric");
 
+    const keel::ByteRef refBytes = refVal.byteView();
     keel::hdf5::Addr addr = keel::hdf5::kUndefAddr;
-    if (refType == 0 && refVal.rawBytes() >= 8u) {
+    if (refType == 0 && refBytes.size() >= 8u) {
         keel::hdf5::ObjectRef oref{};
-        keel::mem_copy(&oref, refVal.rawData(), 8u);
+        keel::mem_copy(&oref, refBytes.data(), 8u);
         addr = oref.obj_addr;
-    } else if (refType == 1 && refVal.rawBytes() >= 12u) {
+    } else if (refType == 1 && refBytes.size() >= 12u) {
         keel::hdf5::RegionRef rref{};
-        keel::mem_copy(&rref, refVal.rawData(), 12u);
+        keel::mem_copy(&rref, refBytes.data(), 12u);
         if (auto rr = loc.fileBox->file.deref_region(rref, mr); rr.is_ok()) addr = rr->dataset_addr;
     }
     if (addr == keel::hdf5::kUndefAddr) {
