@@ -76,6 +76,16 @@ constexpr BuiltinEntry kHdf5HighEntries[] = {
     sys::entry<"h5writeatt", &rt_h5writeatt, 4u>(),
 };
 
+constexpr HelpItem kHdf5Help[] = {
+    {"h5info", "h5info(FILENAME, [LOC])", "Inspect HDF5 file structure and datasets"},
+    {"h5disp", "h5disp(FILENAME)", "Display HDF5 file hierarchy"},
+    {"h5create", "h5create(FILENAME, DATASET, SIZE)", "Create HDF5 dataset"},
+    {"h5read", "h5read(FILENAME, DATASET)", "Read data from HDF5 dataset"},
+    {"h5write", "h5write(FILENAME, DATASET, DATA)", "Write data to HDF5 dataset"},
+    {"h5readatt", "h5readatt(FILENAME, LOC, ATT)", "Read HDF5 attribute"},
+    {"h5writeatt", "h5writeatt(FILENAME, LOC, ATT, VAL)", "Write HDF5 attribute"},
+};
+
 } // namespace
 
 void install(PluginContext &ctx)
@@ -83,6 +93,8 @@ void install(PluginContext &ctx)
     ctx.registerFunctions("hdf5", keel::ArrayRef<BuiltinEntry>(kHdf5HighEntries));
     ctx.registerFunctions("", keel::ArrayRef<BuiltinEntry>(kHdf5HighEntries));
     low::registerHdf5LowLevel(ctx);
+    ctx.registerHelpTopic("hdf5", "Hierarchical Data Format 5 (HDF5) I/O.",
+                          false, keel::ArrayRef<HelpItem>(kHdf5Help));
 }
 
 } // namespace numkit::hdf5
