@@ -87,6 +87,7 @@ void install(PluginContext &ctx)
 
 } // namespace numkit::hdf5
 
+#if !defined(NUMKIT_HDF5_STATIC)
 extern "C" NUMKIT_PLUGIN_EXPORT bool numkit_plugin_init(numkit::PluginContext &ctx)
 {
     if (ctx.abiVersion() != NUMKIT_PLUGIN_ABI_VERSION) {
@@ -95,3 +96,4 @@ extern "C" NUMKIT_PLUGIN_EXPORT bool numkit_plugin_init(numkit::PluginContext &c
     numkit::hdf5::install(ctx);
     return true;
 }
+#endif
