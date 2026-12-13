@@ -198,9 +198,9 @@ void h5t_enum_nameof(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<
     const keel::f64 val = args[1].toScalar();
     keel::Array<keel::u8> raw(mr);
     raw.resize(dt.base_type->byte_size, 0u);
-    (void)keel::hdf5::convert_elements(
+    keel::discard(keel::hdf5::convert_elements(
         keel::hdf5::Datatype::float64(), keel::ByteRef(reinterpret_cast<const keel::u8 *>(&val), 8u), *dt.base_type,
-        raw.as_mut_ref(), 1u);
+        raw.as_mut_ref(), 1u));
     for (keel::usize i = 0; i < dt.enum_members.size(); ++i) {
         if (dt.enum_members[i].raw_value.size() == raw.size() &&
             keel::mem_eq(dt.enum_members[i].raw_value.data(), raw.data(), raw.size())) {

@@ -219,7 +219,7 @@ void h5g_flush(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>
 void h5g_refresh(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>, CallContext &)
 {
     checkH5Nargin(args.size(), 1u, 1u, "H5G.refresh");
-    (void)requireValidH5Id(args[0], "H5G.refresh", H5IdKind::Group);
+    keel::discard(requireValidH5Id(args[0], "H5G.refresh", H5IdKind::Group));
 }
 
 void h5g_get_info(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value> outs, CallContext &ctx)
@@ -247,7 +247,7 @@ void h5g_get_create_plist(keel::ArrayRef<Value> args, keel::usize, keel::MutArra
 {
     checkH5Nargin(args.size(), 1u, 1u, "H5G.get_create_plist");
     auto *mr = ctx.engine->allocator();
-    (void)requireValidH5Id(args[0], "H5G.get_create_plist", H5IdKind::Group);
+    keel::discard(requireValidH5Id(args[0], "H5G.get_create_plist", H5IdKind::Group));
     auto hp = keel::make_arc_in<H5IdPayload>(mr, mr);
     hp->kind = H5IdKind::PropList;
     hp->plist.cls = PListKind::GroupCreate;
@@ -265,7 +265,7 @@ void h5g_set_comment(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<
         addr = extractPayloadObjectAddr(loc, "H5G.set_comment");
     } else {
         auto [fbox, grp] = resolveGroupLocation(args[0], "H5G.set_comment");
-        (void)fbox;
+        keel::unused(fbox);
         auto oi = grp.child_object_info(name.as_ref());
         if (!oi.is_ok()) throwFromKeelError("H5G.set_comment", oi.error(), name.as_ref());
         addr = oi->addr;
@@ -285,7 +285,7 @@ void h5g_get_comment(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<
         addr = extractPayloadObjectAddr(loc, "H5G.get_comment");
     } else {
         auto [fbox, grp] = resolveGroupLocation(args[0], "H5G.get_comment");
-        (void)fbox;
+        keel::unused(fbox);
         auto oi = grp.child_object_info(name.as_ref());
         if (!oi.is_ok()) throwFromKeelError("H5G.get_comment", oi.error(), name.as_ref());
         addr = oi->addr;
@@ -300,7 +300,7 @@ void h5g_get_linkval(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<
     checkH5Nargin(args.size(), 2u, 2u, "H5G.get_linkval");
     auto *mr = ctx.engine->allocator();
     auto [fbox, grp] = resolveGroupLocation(args[0], "H5G.get_linkval");
-    (void)fbox;
+    keel::unused(fbox);
     const keel::String name = requireScalarText(args[1], "H5G.get_linkval", "name");
     auto li = grp.link_info(name.as_ref(), mr);
     if (!li.is_ok()) throwFromKeelError("H5G.get_linkval", li.error(), name.as_ref());
@@ -314,7 +314,7 @@ void h5g_get_num_objs(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef
 {
     checkH5Nargin(args.size(), 1u, 1u, "H5G.get_num_objs");
     auto [fbox, grp] = resolveGroupLocation(args[0], "H5G.get_num_objs");
-    (void)fbox;
+    keel::unused(fbox);
     auto gi = grp.info();
     if (!gi.is_ok()) throwFromKeelError("H5G.get_num_objs", gi.error());
     outs[0] = Value::scalar(keel::as<keel::f64>(gi->num_links), ctx.engine->allocator());
@@ -325,7 +325,7 @@ void h5g_get_objname_by_idx(keel::ArrayRef<Value> args, keel::usize, keel::MutAr
     checkH5Nargin(args.size(), 2u, 2u, "H5G.get_objname_by_idx");
     auto *mr = ctx.engine->allocator();
     auto [fbox, grp] = resolveGroupLocation(args[0], "H5G.get_objname_by_idx");
-    (void)fbox;
+    keel::unused(fbox);
     const keel::usize idx = keel::as<keel::usize>(args[1].toScalar());
     auto links = grp.list_links(keel::hdf5::IndexField::Name, keel::hdf5::IterOrder::Increasing, mr);
     if (!links.is_ok() || idx >= links->size()) throwH5Error("H5G.get_objname_by_idx", "index out of range");
@@ -361,7 +361,7 @@ void h5g_get_objinfo(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<
     checkH5Nargin(args.size(), 3u, 3u, "H5G.get_objinfo");
     auto *mr = ctx.engine->allocator();
     auto [fbox, grp] = resolveGroupLocation(args[0], "H5G.get_objinfo");
-    (void)fbox;
+    keel::unused(fbox);
     const keel::String name = requireScalarText(args[1], "H5G.get_objinfo", "name");
     const bool follow = args[2].isLogical() ? args[2].toBool() : (args[2].toScalar() != 0.0);
 
@@ -474,7 +474,7 @@ void h5g_unlink(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value
 {
     checkH5Nargin(args.size(), 2u, 2u, "H5G.unlink");
     auto [fbox, grp] = resolveGroupLocation(args[0], "H5G.unlink");
-    (void)fbox;
+    keel::unused(fbox);
     const keel::String nm = requireScalarText(args[1], "H5G.unlink", "name");
     auto err = grp.delete_link(nm.as_ref());
     if (err.is_err()) throwFromKeelError("H5G.unlink", err);

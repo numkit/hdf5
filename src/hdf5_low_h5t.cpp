@@ -157,14 +157,14 @@ void h5t_flush(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>
 void h5t_refresh(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>, CallContext &)
 {
     checkH5Nargin(args.size(), 1u, 1u, "H5T.refresh");
-    (void)requireValidH5Id(args[0], "H5T.refresh", H5IdKind::Datatype);
+    keel::discard(requireValidH5Id(args[0], "H5T.refresh", H5IdKind::Datatype));
 }
 
 void h5t_get_create_plist(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value> outs, CallContext &ctx)
 {
     checkH5Nargin(args.size(), 1u, 1u, "H5T.get_create_plist");
     auto *mr = ctx.engine->allocator();
-    (void)requireValidH5Id(args[0], "H5T.get_create_plist", H5IdKind::Datatype);
+    keel::discard(requireValidH5Id(args[0], "H5T.get_create_plist", H5IdKind::Datatype));
     auto hp = keel::make_arc_in<H5IdPayload>(mr, mr);
     hp->kind = H5IdKind::PropList;
     hp->plist.cls = PListKind::DatatypeCreate;
@@ -196,7 +196,7 @@ void h5t_get_native_type(keel::ArrayRef<Value> args, keel::usize, keel::MutArray
     checkH5Nargin(args.size(), 1u, 2u, "H5T.get_native_type");
     auto *mr = ctx.engine->allocator();
     const auto dt = resolveDatatypeArg(args[0], mr, "H5T.get_native_type");
-    if (args.size() == 2u) (void)resolveConstOrInt(args[1], "H5T.get_native_type");
+    if (args.size() == 2u) keel::discard(resolveConstOrInt(args[1], "H5T.get_native_type"));
     auto hp = keel::make_arc_in<H5IdPayload>(mr, mr);
     hp->kind = H5IdKind::Datatype;
     hp->datatype = toNativeDatatype(dt, mr);

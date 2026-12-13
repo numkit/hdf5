@@ -118,8 +118,8 @@ Value buildDatatypeInfoStruct(const keel::hdf5::Datatype &dt, keel::StringRef co
                 memArr.setField(m, "Name", Value::fromString(dt.enum_members[m].name.as_ref(), mr));
                 keel::f64 numVal = 0.0;
                 if (dt.base_type && dt.enum_members[m].raw_value.size() == dt.base_type->byte_size) {
-                    (void)convert_elements(*dt.base_type, dt.enum_members[m].raw_value.as_ref(), Datatype::float64(),
-                                           keel::MutByteRef(reinterpret_cast<keel::u8 *>(&numVal), 8u), 1u);
+                    keel::discard(convert_elements(*dt.base_type, dt.enum_members[m].raw_value.as_ref(), Datatype::float64(),
+                                           keel::MutByteRef(reinterpret_cast<keel::u8 *>(&numVal), 8u), 1u));
                 }
                 memArr.setField(m, "Value", Value::scalar(numVal, mr));
             }
@@ -571,14 +571,14 @@ Value h5info(const Value &filename, const Value &location, keel::ArrayRef<Value>
             if (!optKey.equals_ignore_ascii_case("TextEncoding")) {
                 throwH5Error("h5info", keel::format("unknown parameter '{}'", optKey.as_ref()), "unknownOption");
             }
-            (void)requireScalarText(opts[0], "h5info", "TextEncoding");
+            keel::discard(requireScalarText(opts[0], "h5info", "TextEncoding"));
         } else if (opts.size() == 2u) {
             loc = requireScalarText(location, "h5info", "location");
             const keel::String optKey = requireScalarText(opts[0], "h5info", "option");
             if (!optKey.equals_ignore_ascii_case("TextEncoding")) {
                 throwH5Error("h5info", keel::format("unknown parameter '{}'", optKey.as_ref()), "unknownOption");
             }
-            (void)requireScalarText(opts[1], "h5info", "TextEncoding");
+            keel::discard(requireScalarText(opts[1], "h5info", "TextEncoding"));
         } else {
             throwH5Error("h5info", "too many input arguments", "wrongNumArgs");
         }
@@ -664,7 +664,7 @@ void h5disp(const Value &filename, keel::FunctionRef<void(keel::StringRef)> out,
             if (!opt.equals_ignore_ascii_case("TextEncoding")) {
                 throwH5Error("h5disp", keel::format("unknown parameter '{}'", opt), "unknownOption");
             }
-            (void)requireScalarText(val, "h5disp", "TextEncoding");
+            keel::discard(requireScalarText(val, "h5disp", "TextEncoding"));
         },
         "nk:imagesci:h5disp:badOption",
         "nk:imagesci:h5disp:badOption");

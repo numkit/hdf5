@@ -574,7 +574,7 @@ Value h5readatt(const Value &filenameVal, const Value &locVal, const Value &attr
         if (!key.equals_ignore_ascii_case("TextEncoding")) {
             throwH5Error("h5readatt", keel::format("unknown parameter '{}'", key.as_ref()), "unknownOption");
         }
-        (void)requireScalarText(opts[1], "h5readatt", "TextEncoding");
+        keel::discard(requireScalarText(opts[1], "h5readatt", "TextEncoding"));
     }
 
     keel::hdf5::File f = openHdf5Read(fs, filename.as_ref(), "h5readatt", nullptr, {}, mr);

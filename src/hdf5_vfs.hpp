@@ -35,7 +35,7 @@ public:
                         keel::Allocator *alloc = nullptr) noexcept
         : fs_(fs), path_(keel::move(path)), mem_(keel::move(initial)), alloc_(alloc)
     {
-        (void)alloc_;
+        keel::unused(alloc_);
     }
 
     ~VfsMemoryWriteStore() noexcept override

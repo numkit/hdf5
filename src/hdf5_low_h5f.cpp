@@ -140,7 +140,7 @@ void h5f_flush(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>
 {
     checkH5Nargin(args.size(), 2u, 2u, "H5F.flush");
     H5IdPayload &p = requireValidH5Id(args[0], "H5F.flush");
-    (void)resolveConstOrInt(args[1], "H5F.flush");
+    keel::discard(resolveConstOrInt(args[1], "H5F.flush"));
     if (p.fileBox && p.fileBox->file.is_open()) {
         auto err = p.fileBox->file.flush();
         if (err.is_err()) throwFromKeelError("H5F.flush", err);
@@ -213,7 +213,7 @@ void h5f_get_access_plist(keel::ArrayRef<Value> args, keel::usize, keel::MutArra
 {
     checkH5Nargin(args.size(), 1u, 1u, "H5F.get_access_plist");
     auto *mr = ctx.engine->allocator();
-    (void)requireValidH5Id(args[0], "H5F.get_access_plist", H5IdKind::File);
+    keel::discard(requireValidH5Id(args[0], "H5F.get_access_plist", H5IdKind::File));
     auto hp = keel::make_arc_in<H5IdPayload>(mr, mr);
     hp->kind = H5IdKind::PropList;
     hp->plist.cls = PListKind::FileAccess;
@@ -278,7 +278,7 @@ void h5f_get_obj_count(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRe
         outs[0] = Value::scalar(keel::as<keel::f64>(cnt), ctx.engine->allocator());
         return;
     }
-    (void)resolveConstOrInt(args[0], "H5F.get_obj_count");
+    keel::discard(resolveConstOrInt(args[0], "H5F.get_obj_count"));
     outs[0] = Value::scalar(0.0, ctx.engine->allocator());
 }
 
@@ -341,7 +341,7 @@ void h5f_set_mdc_config(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayR
 void h5f_get_mdc_hit_rate(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value> outs, CallContext &ctx)
 {
     checkH5Nargin(args.size(), 1u, 1u, "H5F.get_mdc_hit_rate");
-    (void)requireValidH5Id(args[0], "H5F.get_mdc_hit_rate", H5IdKind::File);
+    keel::discard(requireValidH5Id(args[0], "H5F.get_mdc_hit_rate", H5IdKind::File));
     outs[0] = Value::scalar(1.0, ctx.engine->allocator());
 }
 
@@ -349,7 +349,7 @@ void h5f_get_mdc_size(keel::ArrayRef<Value> args, keel::usize nargout, keel::Mut
 {
     checkH5Nargin(args.size(), 1u, 1u, "H5F.get_mdc_size");
     auto *mr = ctx.engine->allocator();
-    (void)requireValidH5Id(args[0], "H5F.get_mdc_size", H5IdKind::File);
+    keel::discard(requireValidH5Id(args[0], "H5F.get_mdc_size", H5IdKind::File));
     outs[0] = Value::scalar(33554432.0, mr);
     if (nargout >= 2u && outs.size() >= 2u) outs[1] = Value::scalar(335544.0, mr);
     if (nargout >= 3u && outs.size() >= 3u) outs[2] = Value::scalar(0.0, mr);
@@ -361,7 +361,7 @@ void h5f_get_metadata_read_retry_info(keel::ArrayRef<Value> args, keel::usize, k
 {
     checkH5Nargin(args.size(), 1u, 1u, "H5F.get_metadata_read_retry_info");
     auto *mr = ctx.engine->allocator();
-    (void)requireValidH5Id(args[0], "H5F.get_metadata_read_retry_info", H5IdKind::File);
+    keel::discard(requireValidH5Id(args[0], "H5F.get_metadata_read_retry_info", H5IdKind::File));
     Value cell = Value::cell(21u, 1u, mr);
     for (keel::usize i = 0; i < 21u; ++i) cell.cellAt(i) = Value::Empty;
     outs[0] = keel::move(cell);

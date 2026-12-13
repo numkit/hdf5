@@ -14,7 +14,7 @@ void h5r_create(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value
     auto *mr = ctx.engine->allocator();
     keel::String basePath(mr);
     auto [fbox, baseGrp] = resolveGroupLocation(args[0], "H5R.create", &basePath);
-    (void)baseGrp;
+    keel::unused(baseGrp);
     const keel::String relName = requireScalarText(args[1], "H5R.create", "name");
     const keel::String fullPath = joinH5ObjectPath(basePath.as_ref(), relName.as_ref(), mr);
     const keel::i64 refType = resolveConstOrInt(args[2], "H5R.create");
@@ -158,17 +158,17 @@ void h5ds_set_scale(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<V
     auto *mr = ctx.engine->allocator();
     H5IdPayload &d = requireValidH5Id(args[0], "H5DS.set_scale", H5IdKind::Dataset);
 
-    if (d.dataset.has_attribute("CLASS")) (void)d.dataset.delete_attribute("CLASS");
+    if (d.dataset.has_attribute("CLASS")) keel::discard(d.dataset.delete_attribute("CLASS"));
     const keel::StringRef clsStr = "DIMENSION_SCALE";
     auto clsAttr = d.dataset.create_attribute(
         "CLASS", keel::hdf5::Datatype::fixed_string(16u, keel::hdf5::CharEncoding::Ascii, keel::hdf5::StringPad::NullTerm, mr),
         keel::hdf5::Dataspace::scalar(mr), {}, mr);
     if (!clsAttr.is_ok()) throwFromKeelError("H5DS.set_scale", clsAttr.error());
-    (void)clsAttr->write_strings(keel::ArrayRef<const keel::StringRef>(&clsStr, 1u));
+    keel::discard(clsAttr->write_strings(keel::ArrayRef<const keel::StringRef>(&clsStr, 1u)));
 
     if (args.size() == 2u && !args[1].isEmpty()) {
         const keel::String scaleName = requireScalarText(args[1], "H5DS.set_scale", "dimname");
-        if (d.dataset.has_attribute("NAME")) (void)d.dataset.delete_attribute("NAME");
+        if (d.dataset.has_attribute("NAME")) keel::discard(d.dataset.delete_attribute("NAME"));
         auto nmAttr = d.dataset.create_attribute(
             "NAME",
             keel::hdf5::Datatype::fixed_string(keel::as<keel::u32>(scaleName.size() + 1u),
@@ -176,7 +176,7 @@ void h5ds_set_scale(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<V
             keel::hdf5::Dataspace::scalar(mr), {}, mr);
         if (nmAttr.is_ok()) {
             const keel::StringRef sr = scaleName.as_ref();
-            (void)nmAttr->write_strings(keel::ArrayRef<const keel::StringRef>(&sr, 1u));
+            keel::discard(nmAttr->write_strings(keel::ArrayRef<const keel::StringRef>(&sr, 1u)));
         }
     }
 }
@@ -233,7 +233,7 @@ void h5ds_set_label(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<V
                 for (keel::usize i = 0; i < rank && i < prev->size(); ++i) labels[i] = (*prev)[i].clone(mr);
             }
         }
-        (void)d.dataset.delete_attribute("DIMENSION_LABELS");
+        keel::discard(d.dataset.delete_attribute("DIMENSION_LABELS"));
     }
     labels[idx] = label.clone(mr);
 
@@ -296,7 +296,7 @@ void h5ds_attach_scale(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRe
         for (keel::usize k = 0u; k < existingCnt; ++k) {
             if (existingRefs[k] == scaleAddr) return;
         }
-        (void)d.dataset.delete_attribute("DIMENSION_LIST");
+        keel::discard(d.dataset.delete_attribute("DIMENSION_LIST"));
     }
 
     const keel::usize oldSz = dimSeqs[idx].size();
@@ -320,7 +320,7 @@ void h5ds_attach_scale(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRe
         if (auto ra = dsScale.dataset.open_attribute("REFERENCE_LIST", mr); ra.is_ok()) {
             if (auto rbytes = ra->read_raw(mr); rbytes.is_ok()) refRaw = keel::move(*rbytes);
         }
-        (void)dsScale.dataset.delete_attribute("REFERENCE_LIST");
+        keel::discard(dsScale.dataset.delete_attribute("REFERENCE_LIST"));
     }
     const keel::usize oldRefSz = refRaw.size();
     refRaw.resize(oldRefSz + 16u, 0u);
@@ -330,12 +330,12 @@ void h5ds_attach_scale(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRe
     keel::mem_copy(refRaw.data() + oldRefSz + 8u, &dimI32, 4u);
 
     auto rlType = keel::hdf5::Datatype::compound_empty(16u, mr);
-    (void)rlType.compound_insert("dataset", 0u, keel::hdf5::Datatype::object_ref(mr));
-    (void)rlType.compound_insert("dimension", 8u, keel::hdf5::Datatype::int32(keel::hdf5::Endian::Little, mr));
+    keel::discard(rlType.compound_insert("dataset", 0u, keel::hdf5::Datatype::object_ref(mr)));
+    keel::discard(rlType.compound_insert("dimension", 8u, keel::hdf5::Datatype::int32(keel::hdf5::Endian::Little, mr)));
     const keel::u64 k64 = keel::as<keel::u64>(refRaw.size() / 16u);
     auto rlSp = keel::hdf5::Dataspace::simple(keel::ArrayRef<const keel::u64>(&k64, 1u), {}, mr);
     if (auto rlAttr = dsScale.dataset.create_attribute("REFERENCE_LIST", rlType, *rlSp, {}, mr); rlAttr.is_ok()) {
-        (void)rlAttr->write_raw(refRaw.as_ref());
+        keel::discard(rlAttr->write_raw(refRaw.as_ref()));
     }
 }
 
@@ -412,7 +412,7 @@ void h5ds_detach_scale(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRe
         for (keel::usize r = 0u; r < seqs.size(); ++r) {
             if (!seqs[r].empty()) anyLeft = true;
         }
-        (void)d.dataset.delete_attribute("DIMENSION_LIST");
+        keel::discard(d.dataset.delete_attribute("DIMENSION_LIST"));
         if (anyLeft) {
             const keel::u64 r64 = keel::as<keel::u64>(seqs.size());
             auto dlSp = keel::hdf5::Dataspace::simple(keel::ArrayRef<const keel::u64>(&r64, 1u), {}, mr);
@@ -421,7 +421,7 @@ void h5ds_detach_scale(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRe
                 keel::Array<keel::ByteRef> seqRefs(mr);
                 seqRefs.resize(seqs.size());
                 for (keel::usize r = 0u; r < seqs.size(); ++r) seqRefs[r] = seqs[r].as_ref();
-                (void)dlAttr->write_vlen_sequences(seqRefs.as_ref());
+                keel::discard(dlAttr->write_vlen_sequences(seqRefs.as_ref()));
             }
         }
     }
@@ -443,15 +443,15 @@ void h5ds_detach_scale(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRe
                 }
             }
         }
-        (void)dsScale.dataset.delete_attribute("REFERENCE_LIST");
+        keel::discard(dsScale.dataset.delete_attribute("REFERENCE_LIST"));
         if (!kept.empty()) {
             auto rlType = keel::hdf5::Datatype::compound_empty(16u, mr);
-            (void)rlType.compound_insert("dataset", 0u, keel::hdf5::Datatype::object_ref(mr));
-            (void)rlType.compound_insert("dimension", 8u, keel::hdf5::Datatype::int32(keel::hdf5::Endian::Little, mr));
+            keel::discard(rlType.compound_insert("dataset", 0u, keel::hdf5::Datatype::object_ref(mr)));
+            keel::discard(rlType.compound_insert("dimension", 8u, keel::hdf5::Datatype::int32(keel::hdf5::Endian::Little, mr)));
             const keel::u64 k64 = keel::as<keel::u64>(kept.size() / 16u);
             auto rlSp = keel::hdf5::Dataspace::simple(keel::ArrayRef<const keel::u64>(&k64, 1u), {}, mr);
             if (auto rlAttr = dsScale.dataset.create_attribute("REFERENCE_LIST", rlType, *rlSp, {}, mr); rlAttr.is_ok()) {
-                (void)rlAttr->write_raw(kept.as_ref());
+                keel::discard(rlAttr->write_raw(kept.as_ref()));
             }
         }
     }

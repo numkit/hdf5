@@ -52,7 +52,7 @@ void h5l_create_soft(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<
     checkH5Nargin(args.size(), 3u, 5u, "H5L.create_soft");
     const keel::String targetPath = requireScalarText(args[0], "H5L.create_soft", "target_path");
     auto [fbox, dstGrp] = resolveGroupLocation(args[1], "H5L.create_soft");
-    (void)fbox;
+    keel::unused(fbox);
     const keel::String linkName = requireScalarText(args[2], "H5L.create_soft", "link_name");
 
     keel::hdf5::LinkCreateProps lcpl{};
@@ -69,7 +69,7 @@ void h5l_create_external(keel::ArrayRef<Value> args, keel::usize, keel::MutArray
     const keel::String extFile = requireScalarText(args[0], "H5L.create_external", "file_name");
     const keel::String extObj = requireScalarText(args[1], "H5L.create_external", "obj_name");
     auto [fbox, dstGrp] = resolveGroupLocation(args[2], "H5L.create_external");
-    (void)fbox;
+    keel::unused(fbox);
     const keel::String linkName = requireScalarText(args[3], "H5L.create_external", "link_name");
 
     keel::hdf5::LinkCreateProps lcpl{};
@@ -147,7 +147,7 @@ void h5l_delete(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value
 {
     checkH5Nargin(args.size(), 2u, 3u, "H5L.delete");
     auto [fbox, grp] = resolveGroupLocation(args[0], "H5L.delete");
-    (void)fbox;
+    keel::unused(fbox);
     const keel::String nm = requireScalarText(args[1], "H5L.delete", "name");
     auto err = grp.delete_link(nm.as_ref());
     if (err.is_err()) throwFromKeelError("H5L.delete", err);

@@ -68,18 +68,18 @@ void copyObjectAttributes(const SrcOwner &src, DstOwner &dst, keel::Allocator *m
                 keel::Array<keel::StringRef> refs(mr);
                 refs.reserve(strs->size());
                 for (keel::usize k = 0; k < strs->size(); ++k) refs.push_back((*strs)[k].as_ref());
-                (void)da->write_strings(refs.as_ref());
+                keel::discard(da->write_strings(refs.as_ref()));
             }
         } else if (sa->datatype().kind == keel::hdf5::TypeClass::VarLen) {
             if (auto seqs = sa->read_vlen_sequences(mr); seqs.is_ok()) {
                 keel::Array<keel::ByteRef> refs(mr);
                 refs.reserve(seqs->size());
                 for (keel::usize k = 0; k < seqs->size(); ++k) refs.push_back((*seqs)[k].as_ref());
-                (void)da->write_vlen_sequences(refs.as_ref());
+                keel::discard(da->write_vlen_sequences(refs.as_ref()));
             }
         } else {
             if (auto raw = sa->read_raw(mr); raw.is_ok()) {
-                (void)da->write_raw(raw->as_ref());
+                keel::discard(da->write_raw(raw->as_ref()));
             }
         }
     }
@@ -89,7 +89,7 @@ void copyCommentIfAny(keel::hdf5::File &srcFile, keel::hdf5::Addr srcAddr, keel:
                       keel::hdf5::Addr dstAddr, keel::Allocator *mr)
 {
     if (auto c = srcFile.get_object_comment(srcAddr, mr); c.is_ok() && !c->empty()) {
-        (void)dstFile.set_object_comment(dstAddr, c->as_ref());
+        keel::discard(dstFile.set_object_comment(dstAddr, c->as_ref()));
     }
 }
 
@@ -236,10 +236,10 @@ void copyObjectAtAddr(keel::hdf5::File &srcFile, keel::hdf5::Addr srcAddr, keel:
                                 continue;
                             }
                         }
-                        (void)dstGrp->create_soft_link(li.name.as_ref(), li.soft_target.as_ref(), childLcpl);
+                        keel::discard(dstGrp->create_soft_link(li.name.as_ref(), li.soft_target.as_ref(), childLcpl));
                     } else if (li.type == keel::hdf5::LinkType::External) {
-                        (void)dstGrp->create_external_link(li.name.as_ref(), li.ext_file.as_ref(),
-                                                           li.ext_object_path.as_ref(), childLcpl);
+                        keel::discard(dstGrp->create_external_link(li.name.as_ref(), li.ext_file.as_ref(),
+                                                           li.ext_object_path.as_ref(), childLcpl));
                     } else if (li.type == keel::hdf5::LinkType::Hard) {
                         copyObjectAtAddr(srcFile, li.target_addr, dstFile, *dstGrp, li.name.as_ref(), childLcpl,
                                          copyFlags, copied, mr, fnName);
@@ -403,14 +403,14 @@ void buildH5OInfoValue(H5IdPayload &p, keel::MutArrayRef<Value> outs, CallContex
 void h5o_get_info(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value> outs, CallContext &ctx)
 {
     checkH5Nargin(args.size(), 1u, 2u, "H5O.get_info");
-    if (args.size() == 2u) (void)resolveConstOrInt(args[1], "H5O.get_info");
+    if (args.size() == 2u) keel::discard(resolveConstOrInt(args[1], "H5O.get_info"));
     buildH5OInfoValue(requireValidH5Id(args[0], "H5O.get_info"), outs, ctx, "H5O.get_info");
 }
 
 void h5o_get_info2(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value> outs, CallContext &ctx)
 {
     checkH5Nargin(args.size(), 1u, 2u, "H5O.get_info2");
-    if (args.size() == 2u) (void)resolveConstOrInt(args[1], "H5O.get_info2");
+    if (args.size() == 2u) keel::discard(resolveConstOrInt(args[1], "H5O.get_info2"));
     buildH5OInfoValue(requireValidH5Id(args[0], "H5O.get_info2"), outs, ctx, "H5O.get_info2");
 }
 
@@ -447,7 +447,7 @@ void h5o_set_comment_by_name(keel::ArrayRef<Value> args, keel::usize, keel::MutA
         addr = extractPayloadObjectAddr(loc, "H5O.set_comment_by_name");
     } else {
         auto [fbox, grp] = resolveGroupLocation(args[0], "H5O.set_comment_by_name");
-        (void)fbox;
+        keel::unused(fbox);
         auto oi = grp.child_object_info(name.as_ref());
         if (!oi.is_ok()) throwFromKeelError("H5O.set_comment_by_name", oi.error(), name.as_ref());
         addr = oi->addr;
@@ -467,7 +467,7 @@ void h5o_get_comment_by_name(keel::ArrayRef<Value> args, keel::usize, keel::MutA
         addr = extractPayloadObjectAddr(loc, "H5O.get_comment_by_name");
     } else {
         auto [fbox, grp] = resolveGroupLocation(args[0], "H5O.get_comment_by_name");
-        (void)fbox;
+        keel::unused(fbox);
         auto oi = grp.child_object_info(name.as_ref());
         if (!oi.is_ok()) throwFromKeelError("H5O.get_comment_by_name", oi.error(), name.as_ref());
         addr = oi->addr;
@@ -490,7 +490,7 @@ void h5o_flush(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>
 void h5o_refresh(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>, CallContext &)
 {
     checkH5Nargin(args.size(), 1u, 1u, "H5O.refresh");
-    (void)requireValidH5Id(args[0], "H5O.refresh");
+    keel::discard(requireValidH5Id(args[0], "H5O.refresh"));
 }
 
 void h5o_disable_mdc_flushes(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>, CallContext &)
@@ -569,7 +569,7 @@ void runObjectVisitImpl(const Value &objVal, keel::StringRef optChildName, const
         startAddr = extractPayloadObjectAddr(p, fnName);
     } else {
         auto [fbox, baseGrp] = resolveGroupLocation(objVal, fnName);
-        (void)fbox;
+        keel::unused(fbox);
         auto oi = baseGrp.child_object_info(optChildName);
         if (!oi.is_ok()) throwFromKeelError(fnName, oi.error(), optChildName);
         startAddr = oi->addr;
@@ -595,7 +595,7 @@ void h5o_visit2(keel::ArrayRef<Value> args, keel::usize nargout, keel::MutArrayR
 {
     checkH5Nargin(args.size(), 4u, 6u, "H5O.visit2");
     Value opData = (args.size() >= 5u) ? args[4] : Value::Empty;
-    if (args.size() >= 6u) (void)resolveConstOrInt(args[5], "H5O.visit2");
+    if (args.size() >= 6u) keel::discard(resolveConstOrInt(args[5], "H5O.visit2"));
     runObjectVisitImpl(args[0], ".", args[1], args[2], args[3], keel::move(opData), nargout, outs, ctx, "H5O.visit2");
 }
 
@@ -614,7 +614,7 @@ void h5o_visit_by_name2(keel::ArrayRef<Value> args, keel::usize nargout, keel::M
     checkH5Nargin(args.size(), 5u, 8u, "H5O.visit_by_name2");
     const keel::String nm = requireScalarText(args[1], "H5O.visit_by_name2", "obj_name");
     Value opData = (args.size() >= 6u) ? args[5] : Value::Empty;
-    if (args.size() >= 7u) (void)resolveConstOrInt(args[6], "H5O.visit_by_name2");
+    if (args.size() >= 7u) keel::discard(resolveConstOrInt(args[6], "H5O.visit_by_name2"));
     runObjectVisitImpl(args[0], nm.as_ref(), args[2], args[3], args[4], keel::move(opData), nargout, outs, ctx,
                        "H5O.visit_by_name2");
 }

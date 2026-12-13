@@ -180,7 +180,7 @@ void h5d_flush(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>
 void h5d_refresh(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>, CallContext &)
 {
     checkH5Nargin(args.size(), 1u, 1u, "H5D.refresh");
-    (void)requireValidH5Id(args[0], "H5D.refresh", H5IdKind::Dataset);
+    keel::discard(requireValidH5Id(args[0], "H5D.refresh", H5IdKind::Dataset));
 }
 
 void h5d_get_space(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value> outs, CallContext &ctx)
@@ -240,7 +240,7 @@ void h5d_get_access_plist(keel::ArrayRef<Value> args, keel::usize, keel::MutArra
 {
     checkH5Nargin(args.size(), 1u, 1u, "H5D.get_access_plist");
     auto *mr = ctx.engine->allocator();
-    (void)requireValidH5Id(args[0], "H5D.get_access_plist", H5IdKind::Dataset);
+    keel::discard(requireValidH5Id(args[0], "H5D.get_access_plist", H5IdKind::Dataset));
     auto hp = keel::make_arc_in<H5IdPayload>(mr, mr);
     hp->kind = H5IdKind::PropList;
     hp->plist.cls = PListKind::DatasetAccess;
@@ -347,10 +347,10 @@ void h5d_fill(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value> 
                     ? keel::hdf5::Dataspace::simple(sp.dataspace.dims(), {}, mr).value()
                     : keel::hdf5::Dataspace::scalar(mr);
             if (auto ds = tmpFile->create_dataset("tmp", bufDt, baseSp); ds.is_ok()) {
-                (void)ds->write_all_raw(bufBytes.as_ref());
+                keel::discard(ds->write_all_raw(bufBytes.as_ref()));
                 auto memSp = keel::hdf5::Dataspace::simple(keel::ArrayRef<const keel::u64>(&selN, 1u), {}, mr);
                 if (memSp.is_ok()) {
-                    (void)ds->write(bufDt, *memSp, sp.dataspace, repeatedFill.as_ref());
+                    keel::discard(ds->write(bufDt, *memSp, sp.dataspace, repeatedFill.as_ref()));
                     if (auto updated = ds->read_all_raw(mr); updated.is_ok()) {
                         bufBytes = keel::move(*updated);
                     }

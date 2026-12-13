@@ -229,9 +229,9 @@ struct H5IdPayload final : NativePayload {
         switch (kind) {
             case H5IdKind::File:
                 if (fileBox && fileBox->file.is_open()) {
-                    (void)fileBox->file.flush();
+                    keel::discard(fileBox->file.flush());
                     if (fileBox.use_count() == 1u) {
-                        (void)fileBox->file.close();
+                        keel::discard(fileBox->file.close());
                     }
                 }
                 fileBox.reset();
