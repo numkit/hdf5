@@ -70,15 +70,15 @@ void encodeValueForWrite(const Value &data, const keel::hdf5::Datatype &targetDt
     if (data.isNumeric() || data.isLogical()) {
         outRaw.resize(numel * targetDt.byte_size, 0u);
         if (numel == 0u) return;
-        if (data.isDoubleScalar()) {
-            const keel::f64 sv = data.scalarVal();
+        if (data.isScalar() && data.type() == ValueType::DOUBLE && !data.isSparse()) {
+            const keel::f64 sv = data.toScalar();
             auto err = convert_elements(Datatype::float64(),
                                         keel::ByteRef(reinterpret_cast<const keel::u8 *>(&sv), 8u), targetDt,
                                         outRaw.as_mut_ref(), 1u);
             if (err.is_err()) throwFromKeelError(fnName, err);
             return;
         }
-        if (data.isLogicalScalar()) {
+        if (data.isScalar() && data.isLogical() && !data.isSparse()) {
             const keel::u8 bv = data.toBool() ? 1u : 0u;
             auto err = convert_elements(Datatype::uint8(), keel::ByteRef(&bv, 1u), targetDt, outRaw.as_mut_ref(), 1u);
             if (err.is_err()) throwFromKeelError(fnName, err);

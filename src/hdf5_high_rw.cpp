@@ -531,12 +531,12 @@ void h5write(const Value &filenameVal, const Value &dsetVal, const Value &data,
         auto msp = keel::hdf5::Dataspace::simple(keel::ArrayRef<const keel::u64>(&flatN, 1u), {}, mr);
         if (!msp.is_ok()) throwFromKeelError("h5write", msp.error());
 
-        if (data.isDoubleScalar()) {
-            const keel::f64 sv = data.scalarVal();
+        if (data.isScalar() && data.type() == ValueType::DOUBLE && !data.isSparse()) {
+            const keel::f64 sv = data.toScalar();
             auto werr = ds.write(keel::hdf5::Datatype::float64(), *msp, fileSpace,
                                  keel::ByteRef(reinterpret_cast<const keel::u8 *>(&sv), 8u));
             if (werr.is_err()) throwFromKeelError("h5write", werr);
-        } else if (data.isLogicalScalar()) {
+        } else if (data.isScalar() && data.isLogical() && !data.isSparse()) {
             const keel::u8 bv = data.toBool() ? 1u : 0u;
             auto werr = ds.write(keel::hdf5::Datatype::uint8(), *msp, fileSpace, keel::ByteRef(&bv, 1u));
             if (werr.is_err()) throwFromKeelError("h5write", werr);

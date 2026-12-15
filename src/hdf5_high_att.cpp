@@ -535,12 +535,12 @@ void writeOrReplaceAttributeOn(OwnerHandle &owner, keel::StringRef attrName, con
         if (!aRes.is_ok()) throwFromKeelError("h5writeatt", aRes.error(), attrName);
         if (val.isEmpty()) return;
 
-        if (val.isDoubleScalar()) {
-            const keel::f64 sv = val.scalarVal();
+        if (val.isScalar() && val.type() == ValueType::DOUBLE && !val.isSparse()) {
+            const keel::f64 sv = val.toScalar();
             auto werr = aRes->write_from(Datatype::float64(),
                                          keel::ByteRef(reinterpret_cast<const keel::u8 *>(&sv), 8u));
             if (werr.is_err()) throwFromKeelError("h5writeatt", werr);
-        } else if (val.isLogicalScalar()) {
+        } else if (val.isScalar() && val.isLogical() && !val.isSparse()) {
             const keel::u8 bv = val.toBool() ? 1u : 0u;
             auto werr = aRes->write_from(Datatype::uint8(), keel::ByteRef(&bv, 1u));
             if (werr.is_err()) throwFromKeelError("h5writeatt", werr);

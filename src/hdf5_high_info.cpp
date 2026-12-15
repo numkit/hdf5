@@ -8,6 +8,7 @@
 #include <keel/hash_map.h>
 
 #include <numkit/value/argcheck.hpp>
+#include <numkit/value/text_format.hpp>
 
 namespace numkit::hdf5 {
 
@@ -399,7 +400,7 @@ void formatAttributesDisp(keel::String &out, const Value &attrs, keel::usize dep
                 char nbuf[64];
                 out.append(keel::format_f64_general_to(vl->toComplexScalar().real(), 6, nbuf));
             } else {
-                out.append(vl->debugString().as_ref());
+                out.append(debugString(*vl).as_ref());
             }
         }
         out.push_back('\n');
