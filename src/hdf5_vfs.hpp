@@ -24,6 +24,7 @@
 #include <numkit/sys/vfs.hpp>
 #include <numkit/value/error.hpp>
 #include <numkit/value/value.hpp>
+#include <numkit/value/string_ops.hpp>
 
 namespace numkit::hdf5::detail {
 
@@ -131,7 +132,7 @@ inline keel::String requireScalarText(const Value &v, keel::StringRef fnName, ke
     if (v.type() == ValueType::CHAR)
         return v.toString();
     if (v.type() == ValueType::STRING && v.numel() == 1u)
-        return v.stringElem(0);
+        return numkit::strings::elem(v, 0);
     throwH5Error(fnName, keel::format("{} must be a character vector or string scalar", argLabel), "badTextArg");
 }
 

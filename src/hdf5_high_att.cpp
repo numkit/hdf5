@@ -4,6 +4,8 @@
 // and shared VFS / datatype decoding definitions.
 
 #include "hdf5_vfs.hpp"
+#include <numkit/value/cell_ops.hpp>
+#include <numkit/value/string_ops.hpp>
 
 namespace numkit::hdf5::detail {
 
@@ -221,9 +223,9 @@ Value decodeMemoryElementsToValue(const keel::hdf5::Datatype &dt, keel::ByteRef 
         if (scalarFixedStrAsChar && dt.is_fixed_string() && numel == 1u) {
             return Value::fromString(strs.empty() ? keel::StringRef{} : strs[0].as_ref(), mr);
         }
-        Value out = Value::stringArrayND(mDims.data(), nd, mr);
+        Value out = strings::arrayND(mDims.data(), nd, mr);
         for (keel::usize i = 0; i < numel && i < strs.size(); ++i) {
-            out.stringElemSet(i, strs[i].as_ref());
+            strings::elemSet(out, i, strs[i].as_ref());
         }
         return out;
     }
@@ -288,7 +290,7 @@ Value decodeMemoryElementsToValue(const keel::hdf5::Datatype &dt, keel::ByteRef 
             rawBuf = keel::move(rres.value());
             src = rawBuf.as_ref();
         }
-        Value out = Value::cellND(mDims.data(), nd, mr);
+        Value out = cells::createND(mDims.data(), nd, mr);
         const keel::usize esz = dt.byte_size;
         for (keel::usize i = 0; i < numel; ++i) {
             keel::StringRef matched = "";
@@ -301,7 +303,7 @@ Value decodeMemoryElementsToValue(const keel::hdf5::Datatype &dt, keel::ByteRef 
                     }
                 }
             }
-            out.cellAt(i) = Value::fromString(matched, mr);
+            cells::atMut(out, i) = Value::fromString(matched, mr);
         }
         return out;
     }
@@ -345,12 +347,12 @@ Value decodeMemoryElementsToValue(const keel::hdf5::Datatype &dt, keel::ByteRef 
         auto seqsRes = optDataset->read_vlen_sequences(*optFileSpace, mr);
         if (!seqsRes.is_ok()) throwFromKeelError(fnName, seqsRes.error());
         const auto &seqs = seqsRes.value();
-        Value cell = Value::cellND(mDims.data(), nd, mr);
+        Value cell = cells::createND(mDims.data(), nd, mr);
         const keel::usize baseSz = dt.base_type->byte_size;
         for (keel::usize i = 0; i < numel && i < seqs.size(); ++i) {
             const keel::usize cnt = (baseSz > 0u) ? (seqs[i].size() / baseSz) : 0u;
             const keel::usize seqDims[2] = {cnt, (cnt == 0u) ? 0u : 1u};
-            cell.cellAt(i) = decodeMemoryElementsToValue(
+            cells::atMut(cell, i) = decodeMemoryElementsToValue(
                 *dt.base_type, seqs[i].as_ref(), keel::ArrayRef<const keel::usize>(seqDims, 2u), nullptr, nullptr,
                 nullptr, false, mr, fnName);
         }
@@ -494,7 +496,7 @@ void writeOrReplaceAttributeOn(OwnerHandle &owner, keel::StringRef attrName, con
         owned.reserve(val.numel());
         refs.reserve(val.numel());
         for (keel::usize i = 0; i < val.numel(); ++i) {
-            owned.push_back(val.stringElem(i, mr));
+            owned.push_back(strings::elem(val, i, mr));
             refs.push_back(owned.back().as_ref());
         }
         auto werr = aRes->write_strings(refs.as_ref());

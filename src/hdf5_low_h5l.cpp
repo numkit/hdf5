@@ -3,6 +3,7 @@
 // Low-level HDF5 `H5L` Link operations (14/14).
 
 #include "hdf5_low_helpers.hpp"
+#include <numkit/value/cell_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -184,13 +185,13 @@ void h5l_get_val(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Valu
     if (!li.is_ok()) throwFromKeelError("H5L.get_val", li.error());
 
     if (li->type == keel::hdf5::LinkType::Soft) {
-        Value c = Value::cell(1u, 1u, mr);
-        c.cellAt(0) = Value::fromString(li->soft_target.as_ref(), mr);
+        Value c = numkit::cells::create(1u, 1u, mr);
+        numkit::cells::atMut(c, 0) = Value::fromString(li->soft_target.as_ref(), mr);
         outs[0] = keel::move(c);
     } else if (li->type == keel::hdf5::LinkType::External) {
-        Value c = Value::cell(1u, 2u, mr);
-        c.cellAt(0) = Value::fromString(li->ext_file.as_ref(), mr);
-        c.cellAt(1) = Value::fromString(li->ext_object_path.as_ref(), mr);
+        Value c = numkit::cells::create(1u, 2u, mr);
+        numkit::cells::atMut(c, 0) = Value::fromString(li->ext_file.as_ref(), mr);
+        numkit::cells::atMut(c, 1) = Value::fromString(li->ext_object_path.as_ref(), mr);
         outs[0] = keel::move(c);
     } else {
         throwH5Error("H5L.get_val", "link is neither soft nor external");

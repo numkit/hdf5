@@ -6,6 +6,7 @@
 #include "hdf5_low_helpers.hpp"
 
 #include <keel/arena.h>
+#include <numkit/value/cell_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -290,8 +291,8 @@ void h5p_get_fill_value(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayR
     if (dt.is_vlen_string()) {
         const keel::StringRef sr = p.plist.dcpl.has_string_fill_value ? p.plist.dcpl.string_fill_value.as_ref()
                                                                       : keel::StringRef{};
-        Value c = Value::cell(1u, 1u, mr);
-        c.cellAt(0) = Value::fromString(sr, mr);
+        Value c = numkit::cells::create(1u, 1u, mr);
+        numkit::cells::atMut(c, 0) = Value::fromString(sr, mr);
         outs[0] = keel::move(c);
         return;
     }

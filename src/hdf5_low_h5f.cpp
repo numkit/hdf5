@@ -3,6 +3,7 @@
 // Low-level HDF5 `H5F` file operations and default MDC config builder.
 
 #include "hdf5_low_helpers.hpp"
+#include <numkit/value/cell_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -309,9 +310,9 @@ void h5f_get_obj_ids(keel::ArrayRef<Value> args, keel::usize nargout, keel::MutA
         } else if (matched.size() == 1u) {
             outs[1] = reopenHandleForPayload(*matched[0], mr);
         } else {
-            Value list = Value::cell(1u, matched.size(), mr);
+            Value list = numkit::cells::create(1u, matched.size(), mr);
             for (keel::usize i = 0; i < matched.size(); ++i) {
-                list.cellAt(i) = reopenHandleForPayload(*matched[i], mr);
+                numkit::cells::atMut(list, i) = reopenHandleForPayload(*matched[i], mr);
             }
             outs[1] = keel::move(list);
         }
@@ -362,8 +363,8 @@ void h5f_get_metadata_read_retry_info(keel::ArrayRef<Value> args, keel::usize, k
     checkH5Nargin(args.size(), 1u, 1u, "H5F.get_metadata_read_retry_info");
     auto *mr = ctx.engine->allocator();
     keel::discard(requireValidH5Id(args[0], "H5F.get_metadata_read_retry_info", H5IdKind::File));
-    Value cell = Value::cell(21u, 1u, mr);
-    for (keel::usize i = 0; i < 21u; ++i) cell.cellAt(i) = Value::Empty;
+    Value cell = numkit::cells::create(21u, 1u, mr);
+    for (keel::usize i = 0; i < 21u; ++i) numkit::cells::atMut(cell, i) = Value::Empty;
     outs[0] = keel::move(cell);
 }
 

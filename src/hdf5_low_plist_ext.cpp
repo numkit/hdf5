@@ -5,6 +5,7 @@
 #include "hdf5_low_helpers.hpp"
 
 #include <keel/arena.h>
+#include <numkit/value/cell_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -252,8 +253,8 @@ void h5p_get_fapl_multi(keel::ArrayRef<Value> args, keel::usize nargout, keel::M
         outs[1] = keel::move(mf);
     }
     if (nargout >= 3u && outs.size() >= 3u) {
-        Value mn = Value::cell(1u, 6u, mr);
-        for (keel::usize i = 0; i < 6u; ++i) mn.cellAt(i) = Value::fromString("%s-m.h5", mr);
+        Value mn = numkit::cells::create(1u, 6u, mr);
+        for (keel::usize i = 0; i < 6u; ++i) numkit::cells::atMut(mn, i) = Value::fromString("%s-m.h5", mr);
         outs[2] = keel::move(mn);
     }
     if (nargout >= 4u && outs.size() >= 4u) {

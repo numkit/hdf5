@@ -9,6 +9,8 @@
 
 #include <numkit/value/argcheck.hpp>
 #include <numkit/value/text_format.hpp>
+#include <numkit/value/cell_ops.hpp>
+#include <numkit/value/string_ops.hpp>
 
 namespace numkit::hdf5 {
 
@@ -179,7 +181,7 @@ Value buildDatasetInfoStruct(const keel::hdf5::Dataset &ds, keel::StringRef leaf
     }
 
     if (di.has_fill_value && dt.is_vlen_string() && di.has_string_fill_value) {
-        st.setField(0, "FillValue", Value::stringScalar(di.string_fill_value.as_ref(), mr));
+        st.setField(0, "FillValue", strings::scalar(di.string_fill_value.as_ref(), mr));
     } else if (di.has_fill_value && !di.fill_value.empty()) {
         const keel::usize oneDims[2] = {1u, 1u};
         st.setField(0, "FillValue",
@@ -243,8 +245,8 @@ Value buildGroupInfoRecursive(const keel::hdf5::Group &grp, keel::StringRef full
             Value lst = Value::structure(mr);
             lst.setField(0, "Name", Value::fromString(li.name.as_ref(), mr));
             lst.setField(0, "Type", Value::fromString("soft link", mr));
-            Value c = Value::cell(1u, 1u, mr);
-            c.cellAt(0) = Value::fromString(li.soft_target.as_ref(), mr);
+            Value c = cells::create(1u, 1u, mr);
+            cells::atMut(c, 0) = Value::fromString(li.soft_target.as_ref(), mr);
             lst.setField(0, "Value", keel::move(c));
             childLinks.push_back(keel::move(lst));
             continue;
@@ -253,9 +255,9 @@ Value buildGroupInfoRecursive(const keel::hdf5::Group &grp, keel::StringRef full
             Value lst = Value::structure(mr);
             lst.setField(0, "Name", Value::fromString(li.name.as_ref(), mr));
             lst.setField(0, "Type", Value::fromString("external link", mr));
-            Value c = Value::cell(1u, 2u, mr);
-            c.cellAt(0) = Value::fromString(li.ext_file.as_ref(), mr);
-            c.cellAt(1) = Value::fromString(li.ext_object_path.as_ref(), mr);
+            Value c = cells::create(1u, 2u, mr);
+            cells::atMut(c, 0) = Value::fromString(li.ext_file.as_ref(), mr);
+            cells::atMut(c, 1) = Value::fromString(li.ext_object_path.as_ref(), mr);
             lst.setField(0, "Value", keel::move(c));
             childLinks.push_back(keel::move(lst));
             continue;
@@ -275,8 +277,8 @@ Value buildGroupInfoRecursive(const keel::hdf5::Group &grp, keel::StringRef full
             Value lst = Value::structure(mr);
             lst.setField(0, "Name", Value::fromString(li.name.as_ref(), mr));
             lst.setField(0, "Type", Value::fromString("hard link", mr));
-            Value c = Value::cell(1u, 1u, mr);
-            c.cellAt(0) = Value::fromString(firstPath->as_ref(), mr);
+            Value c = cells::create(1u, 1u, mr);
+            cells::atMut(c, 0) = Value::fromString(firstPath->as_ref(), mr);
             lst.setField(0, "Value", keel::move(c));
             childLinks.push_back(keel::move(lst));
             continue;
@@ -395,7 +397,7 @@ void formatAttributesDisp(keel::String &out, const Value &attrs, keel::usize dep
             if (vl->type() == ValueType::CHAR) {
                 out.append(keel::format("'{}'", vl->asStringRef()));
             } else if (vl->type() == ValueType::STRING && vl->numel() == 1u) {
-                out.append(keel::format("\"{}\"", vl->stringElemRef(0)));
+                out.append(keel::format("\"{}\"", strings::elemRef(*vl, 0)));
             } else if (vl->isNumeric() && vl->numel() == 1u) {
                 char nbuf[64];
                 out.append(keel::format_f64_general_to(vl->toComplexScalar().real(), 6, nbuf));
@@ -482,7 +484,7 @@ void formatDatasetDisp(keel::String &out, const Value &dsInfo, bool minMode, kee
             out.append(keel::format("FillValue:  {}\n", keel::format_f64_general_to(fv.toComplexScalar().real(), 6, nbuf)));
         } else if (fv.type() == ValueType::STRING && fv.numel() == 1u) {
             appendIndent(out, depth + 1u);
-            out.append(keel::format("FillValue:  \"{}\"\n", fv.stringElemRef(0)));
+            out.append(keel::format("FillValue:  \"{}\"\n", strings::elemRef(fv, 0)));
         } else if (fv.type() == ValueType::CHAR) {
             appendIndent(out, depth + 1u);
             out.append(keel::format("FillValue:  '{}'\n", fv.asStringRef()));
@@ -514,7 +516,7 @@ void formatGroupDisp(keel::String &out, const Value &grpInfo, bool minMode, keel
                 out.append(keel::format("Type:   {}\n", ltp ? ltp->asStringRef() : keel::StringRef{}));
                 if (lvl && lvl->isCell() && lvl->numel() >= 1u) {
                     appendIndent(out, depth + 2u);
-                    out.append(keel::format("Target: '{}'\n", lvl->cellAt(0).asStringRef()));
+                    out.append(keel::format("Target: '{}'\n", cells::at(*lvl, 0).asStringRef()));
                 }
             }
         }

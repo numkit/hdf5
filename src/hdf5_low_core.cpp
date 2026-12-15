@@ -5,6 +5,7 @@
 // shared low-level resolution helpers, and `registerHdf5LowLevel(PluginContext &)`.
 
 #include "hdf5_low_helpers.hpp"
+#include <numkit/value/cell_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -281,9 +282,9 @@ void h5ml_get_constant_names(keel::ArrayRef<Value> args, keel::usize, keel::MutA
     checkH5Nargin(args.size(), 0u, 0u, "H5ML.get_constant_names");
     auto *mr = ctx.engine->allocator();
     const auto tbl = allH5Constants();
-    Value cell = Value::cell(1u, tbl.size(), mr);
+    Value cell = numkit::cells::create(1u, tbl.size(), mr);
     for (keel::usize i = 0; i < tbl.size(); ++i) {
-        cell.cellAt(i) = Value::fromString(tbl[i].name, mr);
+        numkit::cells::atMut(cell, i) = Value::fromString(tbl[i].name, mr);
     }
     outs[0] = keel::move(cell);
 }
@@ -398,9 +399,9 @@ void h5ml_get_function_names(keel::ArrayRef<Value> args, keel::usize, keel::MutA
         "H5Zfilter_avail", "H5Zget_filter_info",
     };
     constexpr keel::usize kCount = sizeof(kFns) / sizeof(kFns[0]);
-    Value cell = Value::cell(1u, kCount, mr);
+    Value cell = numkit::cells::create(1u, kCount, mr);
     for (keel::usize i = 0; i < kCount; ++i) {
-        cell.cellAt(i) = Value::fromString(kFns[i], mr);
+        numkit::cells::atMut(cell, i) = Value::fromString(kFns[i], mr);
     }
     outs[0] = keel::move(cell);
 }

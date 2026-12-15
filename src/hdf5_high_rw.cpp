@@ -8,6 +8,8 @@
 #include <keel/arena.h>
 
 #include <numkit/value/argcheck.hpp>
+#include <numkit/value/cell_ops.hpp>
+#include <numkit/value/string_ops.hpp>
 
 namespace numkit::hdf5 {
 
@@ -505,14 +507,14 @@ void h5write(const Value &filenameVal, const Value &dsetVal, const Value &data,
             ownedStrs.reserve(data.numel());
             refs.reserve(data.numel());
             for (keel::usize i = 0; i < data.numel(); ++i) {
-                ownedStrs.push_back(data.stringElem(i, mr));
+                ownedStrs.push_back(strings::elem(data, i, mr));
                 refs.push_back(ownedStrs.back().as_ref());
             }
         } else if (data.isCell()) {
             ownedStrs.reserve(data.numel());
             refs.reserve(data.numel());
             for (keel::usize i = 0; i < data.numel(); ++i) {
-                ownedStrs.push_back(requireScalarText(data.cellAt(i), "h5write", "string cell element"));
+                ownedStrs.push_back(requireScalarText(cells::at(data, i), "h5write", "string cell element"));
                 refs.push_back(ownedStrs.back().as_ref());
             }
         } else if (data.type() == ValueType::CHAR && expectedElems == 1u) {

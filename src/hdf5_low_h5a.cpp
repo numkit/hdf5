@@ -3,6 +3,8 @@
 // Low-level HDF5 `H5A` Attribute operations (16/16 + `exists`).
 
 #include "hdf5_low_helpers.hpp"
+#include <numkit/value/cell_ops.hpp>
+#include <numkit/value/string_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -283,14 +285,14 @@ void h5a_write(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>
             owned.reserve(data.numel());
             refs.reserve(data.numel());
             for (keel::usize i = 0; i < data.numel(); ++i) {
-                owned.push_back(data.stringElem(i, mr));
+                owned.push_back(numkit::strings::elem(data, i, mr));
                 refs.push_back(owned.back().as_ref());
             }
         } else if (data.isCell()) {
             owned.reserve(data.numel());
             refs.reserve(data.numel());
             for (keel::usize i = 0; i < data.numel(); ++i) {
-                owned.push_back(requireScalarText(data.cellAt(i), "H5A.write", "string"));
+                owned.push_back(requireScalarText(numkit::cells::at(data, i), "H5A.write", "string"));
                 refs.push_back(owned.back().as_ref());
             }
         } else if (data.type() == ValueType::CHAR) {

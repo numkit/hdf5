@@ -3,6 +3,8 @@
 // Low-level HDF5 `H5D` Dataset operations (18/18) and `encodeValueForWrite`.
 
 #include "hdf5_low_helpers.hpp"
+#include <numkit/value/cell_ops.hpp>
+#include <numkit/value/string_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -43,8 +45,8 @@ void encodeValueForWrite(const Value &data, const keel::hdf5::Datatype &targetDt
         }
         for (keel::usize i = 0; i < numel && i < data.numel(); ++i) {
             keel::String s(mr);
-            if (data.type() == ValueType::STRING) s = data.stringElem(i, mr);
-            else if (data.isCell()) s = requireScalarText(data.cellAt(i), fnName, "cell string");
+            if (data.type() == ValueType::STRING) s = numkit::strings::elem(data, i, mr);
+            else if (data.isCell()) s = requireScalarText(numkit::cells::at(data, i), fnName, "cell string");
             else break;
             const keel::usize n = (s.size() < stride) ? s.size() : stride;
             if (n > 0u) keel::mem_copy(outRaw.data() + i * stride, s.data(), n);
@@ -479,14 +481,14 @@ void h5d_write(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>
             owned.reserve(data.numel());
             refs.reserve(data.numel());
             for (keel::usize i = 0; i < data.numel(); ++i) {
-                owned.push_back(data.stringElem(i, mr));
+                owned.push_back(numkit::strings::elem(data, i, mr));
                 refs.push_back(owned.back().as_ref());
             }
         } else if (data.isCell()) {
             owned.reserve(data.numel());
             refs.reserve(data.numel());
             for (keel::usize i = 0; i < data.numel(); ++i) {
-                owned.push_back(requireScalarText(data.cellAt(i), "H5D.write", "string"));
+                owned.push_back(requireScalarText(numkit::cells::at(data, i), "H5D.write", "string"));
                 refs.push_back(owned.back().as_ref());
             }
         } else if (data.type() == ValueType::CHAR) {
@@ -502,7 +504,7 @@ void h5d_write(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value>
         keel::Array<keel::Array<keel::u8>> bufs(mr);
         keel::Array<keel::ByteRef> seqs(mr);
         for (keel::usize i = 0; i < data.numel(); ++i) {
-            const Value &el = data.cellAt(i);
+            const Value &el = numkit::cells::at(data, i);
             keel::Array<keel::u8> b(mr);
             encodeValueForWrite(el, *fileDtRes->base_type, el.numel(), b, mr, "H5D.write");
             bufs.push_back(keel::move(b));
