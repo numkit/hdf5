@@ -7,6 +7,7 @@
 #include <numkit/sys/lite_context.hpp>
 #include <numkit/sys/vfs.hpp>
 #include <numkit/value/error.hpp>
+#include <numkit/value/subscripts.hpp>
 
 #include <keel/array.h>
 #include <keel/fs.h>
@@ -102,8 +103,8 @@ TEST(Hdf5CppApiTest, NativeFileRoundtripInfoDispAndAttributes)
     const Value sub = hdf5::h5read(fVal, dsVal, keel::ArrayRef<Value>(readOpts, 2u));
     EXPECT_EQ(sub.dims().rows(), 2u);
     EXPECT_EQ(sub.dims().cols(), 2u);
-    EXPECT_DOUBLE_EQ(sub(0u, 0u), mat(0u, 1u));
-    EXPECT_DOUBLE_EQ(sub(1u, 1u), mat(1u, 2u));
+    EXPECT_DOUBLE_EQ(numkit::doubleElem(sub, 0u, 0u), numkit::doubleElem(mat, 0u, 1u));
+    EXPECT_DOUBLE_EQ(numkit::doubleElem(sub, 1u, 1u), numkit::doubleElem(mat, 1u, 2u));
 
     hdf5::h5writeatt(fVal, Value::fromString("/"), Value::fromString("author"), Value::fromString("NumKit"));
     hdf5::h5writeatt(fVal, dsVal, Value::fromString("gain"), Value::scalar(2.25));
