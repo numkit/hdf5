@@ -8,6 +8,7 @@
 
 #include <keel/arena.h>
 #include <keel/atomic.h>
+#include <numkit/value/object.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -312,13 +313,13 @@ inline Value wrapH5Payload(keel::Arc<H5IdPayload> payload, keel::Allocator *mr)
     auto st = keel::make_arc_in<ObjectState>(mr, mr);
     st->className = keel::String("H5ML.id", mr);
     st->native = keel::move(payload);
-    return Value::object("H5ML.id", keel::move(st), /*isHandle=*/true, mr);
+    return numkit::objects::create("H5ML.id", keel::move(st), /*isHandle=*/true, mr);
 }
 
 inline H5IdPayload *tryGetH5Id(const Value &v) noexcept
 {
-    if (!v.isObject() || v.objectClassNameRef() != "H5ML.id") return nullptr;
-    const ObjectState *st = v.objectStateConst();
+    if (!v.isObject() || numkit::objects::classNameRef(v) != "H5ML.id") return nullptr;
+    const ObjectState *st = numkit::objects::stateConst(v);
     if (!st || st->deleted || !st->native) return nullptr;
     return static_cast<H5IdPayload *>(st->native.get());
 }
