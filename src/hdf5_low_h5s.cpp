@@ -5,6 +5,7 @@
 #include "hdf5_low_helpers.hpp"
 
 #include <keel/arena.h>
+#include <numkit/value/coercions.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -129,7 +130,7 @@ void h5s_get_simple_extent_dims(keel::ArrayRef<Value> args, keel::usize nargout,
             outs[1] = Value::Empty;
         } else {
             Value dv = Value::matrix(1u, d.size(), ValueType::DOUBLE, mr);
-            keel::f64 *p = dv.doubleDataMut();
+            keel::f64 *p = dv.dataMut<keel::f64>();
             for (keel::usize i = 0; i < d.size(); ++i) p[i] = keel::as<keel::f64>(d[i]);
             outs[1] = keel::move(dv);
         }
@@ -139,7 +140,7 @@ void h5s_get_simple_extent_dims(keel::ArrayRef<Value> args, keel::usize nargout,
             outs[2] = Value::Empty;
         } else {
             Value mv = Value::matrix(1u, md.size(), ValueType::DOUBLE, mr);
-            keel::f64 *p = mv.doubleDataMut();
+            keel::f64 *p = mv.dataMut<keel::f64>();
             for (keel::usize i = 0; i < md.size(); ++i) {
                 p[i] = (md[i] == keel::hdf5::kUnlimitedDim) ? -1.0 : keel::as<keel::f64>(md[i]);
             }
@@ -231,7 +232,7 @@ void h5s_get_regular_hyperslab(keel::ArrayRef<Value> args, keel::usize nargout, 
 
     auto makeRow = [&](keel::ArrayRef<const keel::u64> arr) -> Value {
         Value v = Value::matrix(1u, arr.size(), ValueType::DOUBLE, mr);
-        for (keel::usize i = 0; i < arr.size(); ++i) v.doubleDataMut()[i] = keel::as<keel::f64>(arr[i]);
+        for (keel::usize i = 0; i < arr.size(); ++i) v.dataMut<keel::f64>()[i] = keel::as<keel::f64>(arr[i]);
         return v;
     };
     outs[0] = makeRow(hs.start.as_ref());
@@ -242,7 +243,7 @@ void h5s_get_regular_hyperslab(keel::ArrayRef<Value> args, keel::usize nargout, 
             outs[3] = makeRow(hs.block.as_ref());
         } else {
             Value b = Value::matrix(1u, r, ValueType::DOUBLE, mr);
-            for (keel::usize i = 0; i < r; ++i) b.doubleDataMut()[i] = 1.0;
+            for (keel::usize i = 0; i < r; ++i) b.dataMut<keel::f64>()[i] = 1.0;
             outs[3] = keel::move(b);
         }
     }
@@ -280,7 +281,7 @@ void h5s_get_select_hyper_blocklist(keel::ArrayRef<Value> args, keel::usize, kee
         const auto boxes = sel.irregular_boxes();
         if (startBlk + reqBlks > boxes.size()) throwH5Error("H5S.get_select_hyper_blocklist", "block range out of bounds");
         Value mat = Value::matrix(rank, keel::as<keel::usize>(2u * reqBlks), ValueType::DOUBLE, mr);
-        keel::f64 *dst = mat.doubleDataMut();
+        keel::f64 *dst = mat.dataMut<keel::f64>();
         for (keel::usize b = 0; b < keel::as<keel::usize>(reqBlks); ++b) {
             const auto &bx = boxes[keel::as<keel::usize>(startBlk) + b];
             for (keel::usize d = 0; d < rank; ++d) {
@@ -299,7 +300,7 @@ void h5s_get_select_hyper_blocklist(keel::ArrayRef<Value> args, keel::usize, kee
         if (startBlk + reqBlks > total) throwH5Error("H5S.get_select_hyper_blocklist", "block range out of bounds");
 
         Value mat = Value::matrix(rank, keel::as<keel::usize>(2u * reqBlks), ValueType::DOUBLE, mr);
-        keel::f64 *dst = mat.doubleDataMut();
+        keel::f64 *dst = mat.dataMut<keel::f64>();
         for (keel::u64 b = 0; b < reqBlks; ++b) {
             keel::u64 rem = startBlk + b;
             for (keel::usize rev = rank; rev > 0u; --rev) {
@@ -334,7 +335,7 @@ void h5s_select_elements(keel::ArrayRef<Value> args, keel::usize, keel::MutArray
     keel::Array<keel::u64> flat(mr);
     flat.resize(cm.numel());
     keel::ArenaTemp scratch = keel::get_scratch(mr);
-    const auto cmD = cm.viewDouble(scratch);
+    const auto cmD = numkit::coerce::viewDouble(cm, scratch);
     for (keel::usize i = 0; i < cm.numel(); ++i) {
         flat[i] = keel::as<keel::u64>(cmD[i]);
     }
@@ -372,7 +373,7 @@ void h5s_get_select_elem_pointlist(keel::ArrayRef<Value> args, keel::usize, keel
     if (startPt + numPts > totalPts) throwH5Error("H5S.get_select_elem_pointlist", "point range out of bounds");
 
     Value mat = Value::matrix(rank, numPts, ValueType::DOUBLE, mr);
-    keel::f64 *dst = mat.doubleDataMut();
+    keel::f64 *dst = mat.dataMut<keel::f64>();
     for (keel::usize i = 0; i < numPts * rank; ++i) {
         dst[i] = keel::as<keel::f64>(pts[startPt * rank + i]);
     }
@@ -418,12 +419,12 @@ void h5s_get_select_bounds(keel::ArrayRef<Value> args, keel::usize nargout, keel
     if (!bRes.is_ok()) throwFromKeelError("H5S.get_select_bounds", bRes.error());
 
     Value lo = Value::matrix(1u, bRes->first.size(), ValueType::DOUBLE, mr);
-    for (keel::usize i = 0; i < bRes->first.size(); ++i) lo.doubleDataMut()[i] = keel::as<keel::f64>(bRes->first[i]);
+    for (keel::usize i = 0; i < bRes->first.size(); ++i) lo.dataMut<keel::f64>()[i] = keel::as<keel::f64>(bRes->first[i]);
     outs[0] = keel::move(lo);
 
     if (nargout >= 2u && outs.size() >= 2u) {
         Value hi = Value::matrix(1u, bRes->second.size(), ValueType::DOUBLE, mr);
-        for (keel::usize i = 0; i < bRes->second.size(); ++i) hi.doubleDataMut()[i] = keel::as<keel::f64>(bRes->second[i]);
+        for (keel::usize i = 0; i < bRes->second.size(); ++i) hi.dataMut<keel::f64>()[i] = keel::as<keel::f64>(bRes->second[i]);
         outs[1] = keel::move(hi);
     }
 }
@@ -437,7 +438,7 @@ void h5s_offset_simple(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRe
     if (!args[1].isEmpty()) {
         off.resize(args[1].numel());
         keel::ArenaTemp scratch = keel::get_scratch(mr);
-        const auto offD = args[1].viewDouble(scratch);
+        const auto offD = numkit::coerce::viewDouble(args[1], scratch);
         for (keel::usize i = 0; i < args[1].numel(); ++i) {
             off[i] = keel::as<keel::i64>(offD[i]);
         }

@@ -7,6 +7,7 @@
 #include "hdf5_low_helpers.hpp"
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/struct_ops.hpp>
+#include <numkit/value/coercions.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -164,7 +165,7 @@ keel::SmallArray<keel::u64, 8> extractH5DimsVec(const Value &v, keel::StringRef 
     keel::SmallArray<keel::u64, 8> out(alloc);
     out.resize(v.numel());
     keel::ArenaTemp scratch = keel::get_scratch(alloc);
-    const auto vd = v.viewDouble(scratch);
+    const auto vd = numkit::coerce::viewDouble(v, scratch);
     for (keel::usize i = 0; i < v.numel(); ++i) {
         const keel::f64 d = vd[i];
         if (keel::is_nan(d)) throwH5Error(fnName, "dimension cannot be NaN", "nanDim");
@@ -414,7 +415,7 @@ void h5ml_unwrap_ids(keel::ArrayRef<Value> args, keel::usize nargout, keel::MutA
     for (keel::usize i = 0; i < count && i < args.size(); ++i) {
         if (const H5IdPayload *p = tryGetH5Id(args[i])) {
             Value iv = Value::matrix(1u, 1u, ValueType::INT64, mr);
-            iv.int64DataMut()[0] = p->id;
+            iv.dataMut<keel::i64>()[0] = p->id;
             outs[i] = keel::move(iv);
         } else {
             outs[i] = args[i];

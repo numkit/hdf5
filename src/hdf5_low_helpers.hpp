@@ -8,6 +8,7 @@
 
 #include <keel/arena.h>
 #include <keel/atomic.h>
+#include <keel/array.h>
 #include <numkit/value/object.hpp>
 
 namespace numkit::hdf5::low {

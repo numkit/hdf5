@@ -10,6 +10,7 @@
 #include <numkit/value/argcheck.hpp>
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/string_ops.hpp>
+#include <numkit/value/coercions.hpp>
 
 namespace numkit::hdf5 {
 
@@ -62,7 +63,7 @@ void parseHyperslabArgs(keel::ArrayRef<Value> args, keel::usize baseIdx, keel::u
         if (!strideV.isNumeric() || strideV.numel() != rank) {
             throwH5Error(fnName, "stride must be a numeric vector matching dataset rank", "badStride");
         }
-        const auto strideD = strideV.viewDouble(scratch);
+        const auto strideD = coerce::viewDouble(strideV, scratch);
         for (keel::usize i = 0; i < rank; ++i) {
             const keel::f64 sv = strideD[rank - 1u - i];
             if (!keel::is_finite(sv) || sv < 1.0 || keel::as<keel::f64>(keel::as<keel::u64>(sv)) != sv) {
@@ -72,8 +73,8 @@ void parseHyperslabArgs(keel::ArrayRef<Value> args, keel::usize baseIdx, keel::u
         }
     }
 
-    const auto startD = startV.viewDouble(scratch);
-    const auto countD = countV.viewDouble(scratch);
+    const auto startD = coerce::viewDouble(startV, scratch);
+    const auto countD = coerce::viewDouble(countV, scratch);
     for (keel::usize i = 0; i < rank; ++i) {
         const keel::f64 st1 = startD[rank - 1u - i];
         if (!keel::is_finite(st1) || st1 < 1.0 || keel::as<keel::f64>(keel::as<keel::u64>(st1)) != st1) {
@@ -130,7 +131,7 @@ void h5create(const Value &filenameVal, const Value &dsetVal, const Value &szArg
     cMaxDims.resize(rank);
     bool hasInf = false;
     keel::ArenaTemp scratch = keel::get_scratch(mr);
-    const auto szD = szArg.viewDouble(scratch);
+    const auto szD = coerce::viewDouble(szArg, scratch);
     for (keel::usize i = 0; i < rank; ++i) {
         const keel::f64 d = szD[rank - 1u - i];
         if (keel::is_nan(d) || d <= 0.0) {
@@ -181,7 +182,7 @@ void h5create(const Value &filenameVal, const Value &dsetVal, const Value &szArg
                 }
                 cChunkDims.resize(rank);
                 keel::ArenaTemp chunkScratch = keel::get_scratch(mr);
-                const auto valD = val.viewDouble(chunkScratch);
+                const auto valD = coerce::viewDouble(val, chunkScratch);
                 for (keel::usize i = 0; i < rank; ++i) {
                     const keel::f64 cd = valD[rank - 1u - i];
                     if (!keel::is_finite(cd) || cd <= 0.0 || keel::as<keel::f64>(keel::as<keel::u64>(cd)) != cd) {
@@ -232,7 +233,7 @@ void h5create(const Value &filenameVal, const Value &dsetVal, const Value &szArg
                 customFilterCd.clear();
                 customFilterCd.reserve(val.numel());
                 keel::ArenaTemp cfScratch = keel::get_scratch(mr);
-                const auto valD = val.viewDouble(cfScratch);
+                const auto valD = coerce::viewDouble(val, cfScratch);
                 for (keel::usize i = 0; i < val.numel(); ++i) {
                     const keel::f64 pv = valD[i];
                     if (!keel::is_finite(pv) || pv < 0.0 || pv > 4294967295.0) {

@@ -6,6 +6,7 @@
 
 #include <keel/arena.h>
 #include <numkit/value/cell_ops.hpp>
+#include <numkit/value/coercions.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -228,8 +229,8 @@ void h5p_set_fapl_multi(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayR
         p.plist.multiRelax = args[1].isLogical() ? args[1].toBool() : (args[1].toScalar() != 0.0);
     } else if (args.size() == 6u) {
         keel::ArenaTemp scratch = keel::get_scratch();
-        const auto mMapD = args[1].viewDouble(scratch);
-        const auto mAddrD = args[4].viewDouble(scratch);
+        const auto mMapD = numkit::coerce::viewDouble(args[1], scratch);
+        const auto mAddrD = numkit::coerce::viewDouble(args[4], scratch);
         for (keel::usize i = 0; i < 6u && i < args[1].numel(); ++i) {
             p.plist.multiMembMap[i] = keel::as<keel::i64>(mMapD[i]);
         }
@@ -246,7 +247,7 @@ void h5p_get_fapl_multi(keel::ArrayRef<Value> args, keel::usize nargout, keel::M
     auto *mr = ctx.engine->allocator();
     const H5IdPayload &p = requireValidH5Id(args[0], "H5P.get_fapl_multi", H5IdKind::PropList);
     Value mm = Value::matrix(1u, 6u, ValueType::DOUBLE, mr);
-    for (keel::usize i = 0; i < 6u; ++i) mm.doubleDataMut()[i] = keel::as<keel::f64>(p.plist.multiMembMap[i]);
+    for (keel::usize i = 0; i < 6u; ++i) mm.dataMut<keel::f64>()[i] = keel::as<keel::f64>(p.plist.multiMembMap[i]);
     outs[0] = keel::move(mm);
     if (nargout >= 2u && outs.size() >= 2u) {
         Value mf = Value::matrix(1u, 6u, ValueType::DOUBLE, mr);
@@ -259,7 +260,7 @@ void h5p_get_fapl_multi(keel::ArrayRef<Value> args, keel::usize nargout, keel::M
     }
     if (nargout >= 4u && outs.size() >= 4u) {
         Value ma = Value::matrix(1u, 6u, ValueType::DOUBLE, mr);
-        for (keel::usize i = 0; i < 6u; ++i) ma.doubleDataMut()[i] = keel::as<keel::f64>(p.plist.multiMembAddr[i]);
+        for (keel::usize i = 0; i < 6u; ++i) ma.dataMut<keel::f64>()[i] = keel::as<keel::f64>(p.plist.multiMembAddr[i]);
         outs[3] = keel::move(ma);
     }
     if (nargout >= 5u && outs.size() >= 5u) {

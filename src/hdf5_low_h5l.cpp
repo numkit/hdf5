@@ -5,6 +5,7 @@
 #include "hdf5_low_helpers.hpp"
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/struct_ops.hpp>
+#include <keel/array.h>
 
 namespace numkit::hdf5::low {
 

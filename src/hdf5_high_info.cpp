@@ -12,6 +12,7 @@
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/string_ops.hpp>
 #include <numkit/value/struct_ops.hpp>
+#include <numkit/value/coercions.hpp>
 
 namespace numkit::hdf5 {
 
@@ -204,7 +205,7 @@ Value buildDatasetInfoStruct(const keel::hdf5::Dataset &ds, keel::StringRef leaf
                 structs::setField(fArr, i, "Data", Value::Empty);
             } else {
                 Value cdCol = Value::matrix(fs.cd_values.size(), 1u, ValueType::DOUBLE, mr);
-                keel::f64 *dst = cdCol.doubleDataMut();
+                keel::f64 *dst = cdCol.dataMut<keel::f64>();
                 for (keel::usize k = 0; k < fs.cd_values.size(); ++k) {
                     dst[k] = keel::as<keel::f64>(fs.cd_values[k]);
                 }
@@ -355,7 +356,7 @@ void appendSizeVec(keel::String &out, const Value &szVal)
         return;
     }
     keel::ArenaTemp scratch = keel::get_scratch();
-    const auto szD = szVal.viewDouble(scratch);
+    const auto szD = coerce::viewDouble(szVal, scratch);
     for (keel::usize i = 0; i < szVal.numel(); ++i) {
         if (i > 0u) out.push_back('x');
         const keel::f64 d = szD[i];
@@ -471,7 +472,7 @@ void formatDatasetDisp(keel::String &out, const Value &dsInfo, bool minMode, kee
             out.append(fname);
             if (fname == "deflate" && fdt && !fdt->isEmpty()) {
                 keel::ArenaTemp scratch = keel::get_scratch();
-                out.append(keel::format("({})", keel::as<keel::u32>(fdt->viewDouble(scratch)[0])));
+                out.append(keel::format("({})", keel::as<keel::u32>(coerce::viewDouble(*fdt, scratch)[0])));
             }
         }
         out.push_back('\n');

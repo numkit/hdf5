@@ -7,6 +7,7 @@
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/string_ops.hpp>
 #include <numkit/value/struct_ops.hpp>
+#include <keel/array.h>
 
 namespace numkit::hdf5::detail {
 
@@ -374,7 +375,7 @@ Value decodeMemoryElementsToValue(const keel::hdf5::Datatype &dt, keel::ByteRef 
     }
     Value out = Value::matrixND(byteDims.data(), keel::as<keel::i32>(byteDims.size()), ValueType::UINT8, mr);
     if (numel > 0u && elemBytes > 0u) {
-        keel::MutByteRef dst(out.uint8DataMut(), out.rawBytes());
+        keel::MutByteRef dst(out.dataMut<keel::u8>(), out.rawBytes());
         if (optDataset && optFileSpace) {
             const keel::u64 flatN = keel::as<keel::u64>(numel);
             auto msp = Dataspace::simple(keel::ArrayRef<const keel::u64>(&flatN, 1u), {}, mr);

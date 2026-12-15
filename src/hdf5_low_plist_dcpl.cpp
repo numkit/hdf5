@@ -7,6 +7,7 @@
 
 #include <keel/arena.h>
 #include <numkit/value/cell_ops.hpp>
+#include <numkit/value/coercions.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -29,7 +30,7 @@ void h5p_get_chunk(keel::ArrayRef<Value> args, keel::usize nargout, keel::MutArr
     outs[0] = Value::scalar(keel::as<keel::f64>(cd.size()), mr);
     if (nargout >= 2u && outs.size() >= 2u) {
         Value v = Value::matrix(1u, cd.size(), ValueType::DOUBLE, mr);
-        keel::f64 *dst = v.doubleDataMut();
+        keel::f64 *dst = v.dataMut<keel::f64>();
         for (keel::usize i = 0; i < cd.size(); ++i) dst[i] = keel::as<keel::f64>(cd[i]);
         outs[1] = keel::move(v);
     }
@@ -130,7 +131,7 @@ void h5p_set_filter(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<V
     fs.id = fid;
     fs.flags = flags;
     keel::ArenaTemp scratch = keel::get_scratch(mr);
-    const auto cdD = args[3].viewDouble(scratch);
+    const auto cdD = numkit::coerce::viewDouble(args[3], scratch);
     for (keel::usize i = 0; i < args[3].numel(); ++i) {
         fs.cd_values.push_back(keel::as<keel::u32>(cdD[i]));
     }
@@ -149,7 +150,7 @@ void h5p_modify_filter(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRe
             fs.flags = flags;
             fs.cd_values.clear();
             keel::ArenaTemp scratch = keel::get_scratch();
-            const auto cdD = args[3].viewDouble(scratch);
+            const auto cdD = numkit::coerce::viewDouble(args[3], scratch);
             for (keel::usize k = 0; k < args[3].numel(); ++k) {
                 fs.cd_values.push_back(keel::as<keel::u32>(cdD[k]));
             }
@@ -213,7 +214,7 @@ void h5p_get_filter(keel::ArrayRef<Value> args, keel::usize nargout, keel::MutAr
     if (nargout >= 2u && outs.size() >= 2u) outs[1] = Value::scalar(keel::as<keel::f64>(fs.flags), mr);
     if (nargout >= 3u && outs.size() >= 3u) {
         Value cd = Value::matrix(1u, fs.cd_values.size(), ValueType::DOUBLE, mr);
-        keel::f64 *dst = cd.doubleDataMut();
+        keel::f64 *dst = cd.dataMut<keel::f64>();
         for (keel::usize i = 0; i < fs.cd_values.size(); ++i) dst[i] = keel::as<keel::f64>(fs.cd_values[i]);
         outs[2] = keel::move(cd);
     }
@@ -234,7 +235,7 @@ void h5p_get_filter_by_id(keel::ArrayRef<Value> args, keel::usize nargout, keel:
         outs[0] = Value::scalar(keel::as<keel::f64>(fs.flags), mr);
         if (nargout >= 2u && outs.size() >= 2u) {
             Value cd = Value::matrix(1u, fs.cd_values.size(), ValueType::DOUBLE, mr);
-            keel::f64 *dst = cd.doubleDataMut();
+            keel::f64 *dst = cd.dataMut<keel::f64>();
             for (keel::usize i = 0; i < fs.cd_values.size(); ++i) dst[i] = keel::as<keel::f64>(fs.cd_values[i]);
             outs[1] = keel::move(cd);
         }

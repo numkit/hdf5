@@ -389,8 +389,8 @@ void h5g_get_objinfo(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<
     else if (oi->type == keel::hdf5::ObjectType::CommittedDatatype) h5gType = 2.0;
 
     Value objno = Value::matrix(1u, 2u, ValueType::DOUBLE, mr);
-    objno.doubleDataMut()[0] = keel::as<keel::f64>(oi->addr & 0xFFFFFFFFULL);
-    objno.doubleDataMut()[1] = keel::as<keel::f64>(oi->addr >> 32u);
+    objno.dataMut<keel::f64>()[0] = keel::as<keel::f64>(oi->addr & 0xFFFFFFFFULL);
+    objno.dataMut<keel::f64>()[1] = keel::as<keel::f64>(oi->addr >> 32u);
 
     numkit::structs::setField(st, 0, "fileno", Value::matrix(1u, 2u, ValueType::DOUBLE, mr));
     numkit::structs::setField(st, 0, "objno", keel::move(objno));

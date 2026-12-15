@@ -3,6 +3,7 @@
 // Low-level HDF5 `H5R` (5/5) & `H5DS` (10/10) packages.
 
 #include "hdf5_low_helpers.hpp"
+#include <keel/array.h>
 
 namespace numkit::hdf5::low {
 
@@ -23,7 +24,7 @@ void h5r_create(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value
         auto r = fbox->file.create_object_ref(fullPath.as_ref());
         if (!r.is_ok()) throwFromKeelError("H5R.create", r.error(), fullPath.as_ref());
         Value out = Value::matrix(8u, 1u, ValueType::UINT8, mr);
-        keel::mem_copy(out.uint8DataMut(), &r.value(), 8u);
+        keel::mem_copy(out.dataMut<keel::u8>(), &r.value(), 8u);
         outs[0] = keel::move(out);
         return;
     }
@@ -33,7 +34,7 @@ void h5r_create(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Value
         auto r = fbox->file.create_region_ref(fullPath.as_ref(), sp.dataspace);
         if (!r.is_ok()) throwFromKeelError("H5R.create", r.error(), fullPath.as_ref());
         Value out = Value::matrix(12u, 1u, ValueType::UINT8, mr);
-        keel::mem_copy(out.uint8DataMut(), &r.value(), 12u);
+        keel::mem_copy(out.dataMut<keel::u8>(), &r.value(), 12u);
         outs[0] = keel::move(out);
         return;
     }

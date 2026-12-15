@@ -3,6 +3,7 @@
 // Low-level HDF5 `H5T` Compound, Enum, Array, and Variable-Length Datatype operations.
 
 #include "hdf5_low_helpers.hpp"
+#include <keel/array.h>
 
 namespace numkit::hdf5::low {
 
@@ -55,7 +56,7 @@ void h5t_get_array_dims(keel::ArrayRef<Value> args, keel::usize nargout, keel::M
     if (nargout >= 2u && outs.size() >= 2u) {
         Value v = Value::matrix(1u, dt.array_dims.size(), ValueType::DOUBLE, mr);
         for (keel::usize i = 0; i < dt.array_dims.size(); ++i) {
-            v.doubleDataMut()[i] = keel::as<keel::f64>(dt.array_dims[i]);
+            v.dataMut<keel::f64>()[i] = keel::as<keel::f64>(dt.array_dims[i]);
         }
         outs[1] = keel::move(v);
     }

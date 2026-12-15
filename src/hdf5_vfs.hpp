@@ -227,7 +227,7 @@ inline Value cDimsToInfoRowVector(keel::ArrayRef<keel::u64> cDims, keel::Allocat
         return Value::Empty;
     }
     Value out = Value::matrixUninit(1u, cDims.size(), ValueType::DOUBLE, mr);
-    keel::f64 *dst = out.doubleDataMut();
+    keel::f64 *dst = out.dataMut<keel::f64>();
     for (keel::usize i = 0; i < cDims.size(); ++i) {
         const keel::u64 v = cDims[cDims.size() - 1u - i];
         dst[i] = (v == keel::hdf5::kUnlimitedDim) ? keel::kInf : keel::as<keel::f64>(v);

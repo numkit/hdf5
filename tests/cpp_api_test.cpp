@@ -67,11 +67,11 @@ TEST(Hdf5CppApiTest, NativeFileRoundtripInfoDispAndAttributes)
     const Value dsVal = Value::fromString("/grp/mat");
 
     Value sz = Value::matrix(1u, 2u);
-    sz.doubleDataMut()[0] = 2.0;
-    sz.doubleDataMut()[1] = 3.0;
+    sz.dataMut<keel::f64>()[0] = 2.0;
+    sz.dataMut<keel::f64>()[1] = 3.0;
     Value chunk = Value::matrix(1u, 2u);
-    chunk.doubleDataMut()[0] = 2.0;
-    chunk.doubleDataMut()[1] = 3.0;
+    chunk.dataMut<keel::f64>()[0] = 2.0;
+    chunk.dataMut<keel::f64>()[1] = 3.0;
 
     Value createOpts[8] = {
         Value::fromString("Datatype"), Value::fromString("double"),
@@ -83,7 +83,7 @@ TEST(Hdf5CppApiTest, NativeFileRoundtripInfoDispAndAttributes)
 
     Value mat = Value::matrix(2u, 3u);
     for (keel::usize i = 0u; i < 6u; ++i) {
-        mat.doubleDataMut()[i] = keel::as<keel::f64>(i + 1u) * 1.5;
+        mat.dataMut<keel::f64>()[i] = keel::as<keel::f64>(i + 1u) * 1.5;
     }
     hdf5::h5write(fVal, dsVal, mat);
 
@@ -91,15 +91,15 @@ TEST(Hdf5CppApiTest, NativeFileRoundtripInfoDispAndAttributes)
     EXPECT_EQ(got.dims().rows(), 2u);
     EXPECT_EQ(got.dims().cols(), 3u);
     for (keel::usize i = 0u; i < 6u; ++i) {
-        EXPECT_DOUBLE_EQ(got.doubleData()[i], mat.doubleData()[i]);
+        EXPECT_DOUBLE_EQ(got.data<keel::f64>()[i], mat.data<keel::f64>()[i]);
     }
 
     Value start = Value::matrix(1u, 2u);
-    start.doubleDataMut()[0] = 1.0;
-    start.doubleDataMut()[1] = 2.0;
+    start.dataMut<keel::f64>()[0] = 1.0;
+    start.dataMut<keel::f64>()[1] = 2.0;
     Value count = Value::matrix(1u, 2u);
-    count.doubleDataMut()[0] = 2.0;
-    count.doubleDataMut()[1] = 2.0;
+    count.dataMut<keel::f64>()[0] = 2.0;
+    count.dataMut<keel::f64>()[1] = 2.0;
     Value readOpts[2] = {start, count};
     const Value sub = hdf5::h5read(fVal, dsVal, keel::ArrayRef<Value>(readOpts, 2u));
     EXPECT_EQ(sub.dims().rows(), 2u);
@@ -117,8 +117,8 @@ TEST(Hdf5CppApiTest, NativeFileRoundtripInfoDispAndAttributes)
     const Value info = hdf5::h5info(fVal, dsVal);
     EXPECT_EQ(numkit::structs::field(info, "Name").asStringRef(), "mat");
     EXPECT_DOUBLE_EQ(numkit::structs::field(info, "FillValue").toScalar(), -7.5);
-    EXPECT_EQ(numkit::structs::field(numkit::structs::field(info, "Dataspace"), "Size").doubleData()[0], 2.0);
-    EXPECT_EQ(numkit::structs::field(numkit::structs::field(info, "Dataspace"), "Size").doubleData()[1], 3.0);
+    EXPECT_EQ(numkit::structs::field(numkit::structs::field(info, "Dataspace"), "Size").data<keel::f64>()[0], 2.0);
+    EXPECT_EQ(numkit::structs::field(numkit::structs::field(info, "Dataspace"), "Size").data<keel::f64>()[1], 3.0);
 
     keel::String dispOut;
     Value dispOpts[2] = {dsVal, Value::fromString("simple")};
@@ -139,22 +139,22 @@ TEST(Hdf5CppApiTest, CallbackFsVirtualFilesystemRoundtrip)
     const Value dsVal = Value::fromString("/vec");
 
     Value sz = Value::matrix(1u, 1u);
-    sz.doubleDataMut()[0] = 4.0;
+    sz.dataMut<keel::f64>()[0] = 4.0;
     Value createOpts[2] = {Value::fromString("Datatype"), Value::fromString("single")};
     hdf5::h5create(fVal, dsVal, sz, keel::ArrayRef<Value>(createOpts, 2u), &fsCtx);
 
     Value vec = Value::matrix(4u, 1u, numkit::ValueType::SINGLE);
-    vec.singleDataMut()[0] = 1.0f;
-    vec.singleDataMut()[1] = 2.0f;
-    vec.singleDataMut()[2] = 3.0f;
-    vec.singleDataMut()[3] = 4.0f;
+    vec.dataMut<keel::f32>()[0] = 1.0f;
+    vec.dataMut<keel::f32>()[1] = 2.0f;
+    vec.dataMut<keel::f32>()[2] = 3.0f;
+    vec.dataMut<keel::f32>()[3] = 4.0f;
     hdf5::h5write(fVal, dsVal, vec, {}, &fsCtx);
     hdf5::h5writeatt(fVal, dsVal, Value::fromString("units"), Value::fromString("m/s"), {}, &fsCtx);
 
     const Value gotVec = hdf5::h5read(fVal, dsVal, {}, &fsCtx);
     EXPECT_EQ(gotVec.type(), numkit::ValueType::SINGLE);
     EXPECT_EQ(gotVec.numel(), 4u);
-    EXPECT_FLOAT_EQ(gotVec.singleData()[2], 3.0f);
+    EXPECT_FLOAT_EQ(gotVec.data<keel::f32>()[2], 3.0f);
 
     const Value gotUnits = hdf5::h5readatt(fVal, dsVal, Value::fromString("units"), {}, &fsCtx);
     EXPECT_EQ(gotUnits.asStringRef(), "m/s");
@@ -186,8 +186,8 @@ TEST(Hdf5CppApiTest, LitePluginContextInstallAndLowLevelDispatch)
     EXPECT_TRUE(ctx.hasFunction("", "H5ML.get_constant_value"));
 
     Value sz = Value::matrix(1u, 2u);
-    sz.doubleDataMut()[0] = 2.0;
-    sz.doubleDataMut()[1] = 2.0;
+    sz.dataMut<keel::f64>()[0] = 2.0;
+    sz.dataMut<keel::f64>()[1] = 2.0;
     Value createArgs[3] = {
         Value::fromString(filePath.as_ref()),
         Value::fromString("/lite"),
