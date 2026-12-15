@@ -4,42 +4,43 @@
 
 #include "hdf5_low_helpers.hpp"
 #include <numkit/value/cell_ops.hpp>
+#include <numkit/value/struct_ops.hpp>
 
 namespace numkit::hdf5::low {
 
 Value buildDefaultMdcConfigStruct(keel::Allocator *mr)
 {
-    Value st = Value::structure(mr);
-    st.setField(0, "version", Value::scalar(1.0, mr));
-    st.setField(0, "rpt_fcn_enabled", Value::logicalScalar(false, mr));
-    st.setField(0, "open_trace_file", Value::logicalScalar(false, mr));
-    st.setField(0, "close_trace_file", Value::logicalScalar(false, mr));
-    st.setField(0, "trace_file_name", Value::fromString("", mr));
-    st.setField(0, "evictions_enabled", Value::logicalScalar(true, mr));
-    st.setField(0, "set_initial_size", Value::logicalScalar(true, mr));
-    st.setField(0, "initial_size", Value::scalar(2097152.0, mr));
-    st.setField(0, "min_clean_fraction", Value::scalar(0.01, mr));
-    st.setField(0, "max_size", Value::scalar(33554432.0, mr));
-    st.setField(0, "min_size", Value::scalar(1048576.0, mr));
-    st.setField(0, "epoch_length", Value::scalar(50000.0, mr));
-    st.setField(0, "incr_mode", Value::scalar(1.0, mr));
-    st.setField(0, "lower_hr_threshold", Value::scalar(0.9, mr));
-    st.setField(0, "increment", Value::scalar(2.0, mr));
-    st.setField(0, "apply_max_increment", Value::logicalScalar(true, mr));
-    st.setField(0, "max_increment", Value::scalar(4194304.0, mr));
-    st.setField(0, "flash_incr_mode", Value::scalar(1.0, mr));
-    st.setField(0, "flash_multiple", Value::scalar(1.4, mr));
-    st.setField(0, "flash_threshold", Value::scalar(0.25, mr));
-    st.setField(0, "decr_mode", Value::scalar(2.0, mr));
-    st.setField(0, "upper_hr_threshold", Value::scalar(0.999, mr));
-    st.setField(0, "decrement", Value::scalar(0.9, mr));
-    st.setField(0, "apply_max_decrement", Value::logicalScalar(true, mr));
-    st.setField(0, "max_decrement", Value::scalar(1048576.0, mr));
-    st.setField(0, "epochs_before_eviction", Value::scalar(3.0, mr));
-    st.setField(0, "apply_empty_reserve", Value::logicalScalar(true, mr));
-    st.setField(0, "empty_reserve", Value::scalar(0.1, mr));
-    st.setField(0, "dirty_bytes_threshold", Value::scalar(262144.0, mr));
-    st.setField(0, "metadata_write_strategy", Value::scalar(1.0, mr));
+    Value st = numkit::structs::create(mr);
+    numkit::structs::setField(st, 0, "version", Value::scalar(1.0, mr));
+    numkit::structs::setField(st, 0, "rpt_fcn_enabled", Value::logicalScalar(false, mr));
+    numkit::structs::setField(st, 0, "open_trace_file", Value::logicalScalar(false, mr));
+    numkit::structs::setField(st, 0, "close_trace_file", Value::logicalScalar(false, mr));
+    numkit::structs::setField(st, 0, "trace_file_name", Value::fromString("", mr));
+    numkit::structs::setField(st, 0, "evictions_enabled", Value::logicalScalar(true, mr));
+    numkit::structs::setField(st, 0, "set_initial_size", Value::logicalScalar(true, mr));
+    numkit::structs::setField(st, 0, "initial_size", Value::scalar(2097152.0, mr));
+    numkit::structs::setField(st, 0, "min_clean_fraction", Value::scalar(0.01, mr));
+    numkit::structs::setField(st, 0, "max_size", Value::scalar(33554432.0, mr));
+    numkit::structs::setField(st, 0, "min_size", Value::scalar(1048576.0, mr));
+    numkit::structs::setField(st, 0, "epoch_length", Value::scalar(50000.0, mr));
+    numkit::structs::setField(st, 0, "incr_mode", Value::scalar(1.0, mr));
+    numkit::structs::setField(st, 0, "lower_hr_threshold", Value::scalar(0.9, mr));
+    numkit::structs::setField(st, 0, "increment", Value::scalar(2.0, mr));
+    numkit::structs::setField(st, 0, "apply_max_increment", Value::logicalScalar(true, mr));
+    numkit::structs::setField(st, 0, "max_increment", Value::scalar(4194304.0, mr));
+    numkit::structs::setField(st, 0, "flash_incr_mode", Value::scalar(1.0, mr));
+    numkit::structs::setField(st, 0, "flash_multiple", Value::scalar(1.4, mr));
+    numkit::structs::setField(st, 0, "flash_threshold", Value::scalar(0.25, mr));
+    numkit::structs::setField(st, 0, "decr_mode", Value::scalar(2.0, mr));
+    numkit::structs::setField(st, 0, "upper_hr_threshold", Value::scalar(0.999, mr));
+    numkit::structs::setField(st, 0, "decrement", Value::scalar(0.9, mr));
+    numkit::structs::setField(st, 0, "apply_max_decrement", Value::logicalScalar(true, mr));
+    numkit::structs::setField(st, 0, "max_decrement", Value::scalar(1048576.0, mr));
+    numkit::structs::setField(st, 0, "epochs_before_eviction", Value::scalar(3.0, mr));
+    numkit::structs::setField(st, 0, "apply_empty_reserve", Value::logicalScalar(true, mr));
+    numkit::structs::setField(st, 0, "empty_reserve", Value::scalar(0.1, mr));
+    numkit::structs::setField(st, 0, "dirty_bytes_threshold", Value::scalar(262144.0, mr));
+    numkit::structs::setField(st, 0, "metadata_write_strategy", Value::scalar(1.0, mr));
     return st;
 }
 
@@ -229,24 +230,24 @@ void h5f_get_info(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Val
     if (!p.fileBox) throwH5Error("H5F.get_info", "not associated with a file");
     const auto fi = p.fileBox->file.info();
 
-    Value superSt = Value::structure(mr);
-    superSt.setField(0, "version", Value::scalar(keel::as<keel::f64>(fi.superblock_version), mr));
-    superSt.setField(0, "super_size", Value::scalar(48.0, mr));
-    superSt.setField(0, "super_ext_size", Value::scalar(0.0, mr));
+    Value superSt = numkit::structs::create(mr);
+    numkit::structs::setField(superSt, 0, "version", Value::scalar(keel::as<keel::f64>(fi.superblock_version), mr));
+    numkit::structs::setField(superSt, 0, "super_size", Value::scalar(48.0, mr));
+    numkit::structs::setField(superSt, 0, "super_ext_size", Value::scalar(0.0, mr));
 
-    Value freeSt = Value::structure(mr);
-    freeSt.setField(0, "version", Value::scalar(0.0, mr));
-    freeSt.setField(0, "meta_size", Value::scalar(0.0, mr));
-    freeSt.setField(0, "tot_space", Value::scalar(0.0, mr));
+    Value freeSt = numkit::structs::create(mr);
+    numkit::structs::setField(freeSt, 0, "version", Value::scalar(0.0, mr));
+    numkit::structs::setField(freeSt, 0, "meta_size", Value::scalar(0.0, mr));
+    numkit::structs::setField(freeSt, 0, "tot_space", Value::scalar(0.0, mr));
 
-    Value sohmSt = Value::structure(mr);
-    sohmSt.setField(0, "version", Value::scalar(0.0, mr));
-    sohmSt.setField(0, "hdr_size", Value::scalar(0.0, mr));
+    Value sohmSt = numkit::structs::create(mr);
+    numkit::structs::setField(sohmSt, 0, "version", Value::scalar(0.0, mr));
+    numkit::structs::setField(sohmSt, 0, "hdr_size", Value::scalar(0.0, mr));
 
-    Value out = Value::structure(mr);
-    out.setField(0, "super", keel::move(superSt));
-    out.setField(0, "free", keel::move(freeSt));
-    out.setField(0, "sohm", keel::move(sohmSt));
+    Value out = numkit::structs::create(mr);
+    numkit::structs::setField(out, 0, "super", keel::move(superSt));
+    numkit::structs::setField(out, 0, "free", keel::move(freeSt));
+    numkit::structs::setField(out, 0, "sohm", keel::move(sohmSt));
     outs[0] = keel::move(out);
 }
 

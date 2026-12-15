@@ -11,6 +11,7 @@
 #include <numkit/value/text_format.hpp>
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/string_ops.hpp>
+#include <numkit/value/struct_ops.hpp>
 
 namespace numkit::hdf5 {
 
@@ -24,19 +25,19 @@ Value buildDatatypeInfoStruct(const keel::hdf5::Datatype &dt, keel::StringRef co
 Value buildDataspaceInfoStruct(const keel::hdf5::Dataspace &ds, keel::Allocator *mr)
 {
     using keel::hdf5::SpaceClass;
-    Value st = Value::structure(mr);
+    Value st = structs::create(mr);
     if (ds.space_class() == SpaceClass::Scalar) {
-        st.setField(0, "Size", Value::Empty);
-        st.setField(0, "MaxSize", Value::Empty);
-        st.setField(0, "Type", Value::fromString("scalar", mr));
+        structs::setField(st, 0, "Size", Value::Empty);
+        structs::setField(st, 0, "MaxSize", Value::Empty);
+        structs::setField(st, 0, "Type", Value::fromString("scalar", mr));
     } else if (ds.space_class() == SpaceClass::Null) {
-        st.setField(0, "Size", Value::Empty);
-        st.setField(0, "MaxSize", Value::Empty);
-        st.setField(0, "Type", Value::fromString("null", mr));
+        structs::setField(st, 0, "Size", Value::Empty);
+        structs::setField(st, 0, "MaxSize", Value::Empty);
+        structs::setField(st, 0, "Type", Value::fromString("null", mr));
     } else {
-        st.setField(0, "Size", cDimsToInfoRowVector(ds.dims(), mr));
-        st.setField(0, "MaxSize", cDimsToInfoRowVector(ds.max_dims(), mr));
-        st.setField(0, "Type", Value::fromString("simple", mr));
+        structs::setField(st, 0, "Size", cDimsToInfoRowVector(ds.dims(), mr));
+        structs::setField(st, 0, "MaxSize", cDimsToInfoRowVector(ds.max_dims(), mr));
+        structs::setField(st, 0, "Type", Value::fromString("simple", mr));
     }
     return st;
 }
@@ -49,19 +50,19 @@ Value buildAttributesStructArray(const OwnerHandle &owner, keel::Allocator *mr)
         return Value::Empty;
     }
     const auto &names = namesRes.value();
-    Value arr = Value::structArray(names.size(), 1u, mr);
+    Value arr = structs::createArray(names.size(), 1u, mr);
     for (keel::usize i = 0; i < names.size(); ++i) {
         auto aRes = owner.open_attribute(names[i].as_ref(), mr);
         if (!aRes.is_ok()) continue;
         const auto &attr = aRes.value();
-        arr.setField(i, "Name", Value::fromString(names[i].as_ref(), mr));
-        arr.setField(i, "Datatype", buildDatatypeInfoStruct(attr.datatype(), "", nullptr, mr));
-        arr.setField(i, "Dataspace", buildDataspaceInfoStruct(attr.dataspace(), mr));
+        structs::setField(arr, i, "Name", Value::fromString(names[i].as_ref(), mr));
+        structs::setField(arr, i, "Datatype", buildDatatypeInfoStruct(attr.datatype(), "", nullptr, mr));
+        structs::setField(arr, i, "Dataspace", buildDataspaceInfoStruct(attr.dataspace(), mr));
 
         const auto mDims = cDimsToColMajorDims(attr.dataspace().dims(), mr);
         Value val = decodeMemoryElementsToValue(attr.datatype(), {}, mDims.as_ref(), nullptr, nullptr, &attr,
                                                 /*scalarFixedStrAsChar=*/true, mr, "h5info");
-        arr.setField(i, "Value", keel::move(val));
+        structs::setField(arr, i, "Value", keel::move(val));
     }
     return arr;
 }
@@ -70,85 +71,85 @@ Value buildDatatypeInfoStruct(const keel::hdf5::Datatype &dt, keel::StringRef co
                               const keel::hdf5::CommittedDatatype *optCdt, keel::Allocator *mr)
 {
     using namespace keel::hdf5;
-    Value st = Value::structure(mr);
-    st.setField(0, "Name", Value::fromString(committedPath, mr));
-    st.setField(0, "Class", Value::fromString(hdf5TypeClassString(dt), mr));
+    Value st = structs::create(mr);
+    structs::setField(st, 0, "Name", Value::fromString(committedPath, mr));
+    structs::setField(st, 0, "Class", Value::fromString(hdf5TypeClassString(dt), mr));
 
     keel::u32 reportedSize = dt.byte_size;
     Value typeField;
 
     if (dt.is_fixed_string() || dt.is_vlen_string()) {
-        Value strSt = Value::structure(mr);
+        Value strSt = structs::create(mr);
         if (dt.is_vlen_string()) {
-            strSt.setField(0, "Length", Value::fromString("H5T_VARIABLE", mr));
+            structs::setField(strSt, 0, "Length", Value::fromString("H5T_VARIABLE", mr));
             reportedSize = 8u;
         } else {
-            strSt.setField(0, "Length", Value::scalar(keel::as<keel::f64>(dt.byte_size), mr));
+            structs::setField(strSt, 0, "Length", Value::scalar(keel::as<keel::f64>(dt.byte_size), mr));
         }
         keel::StringRef padStr = "H5T_STR_NULLTERM";
         if (dt.str.pad == StringPad::NullPad) padStr = "H5T_STR_NULLPAD";
         else if (dt.str.pad == StringPad::SpacePad) padStr = "H5T_STR_SPACEPAD";
-        strSt.setField(0, "Padding", Value::fromString(padStr, mr));
-        strSt.setField(0, "CharacterSet",
+        structs::setField(strSt, 0, "Padding", Value::fromString(padStr, mr));
+        structs::setField(strSt, 0, "CharacterSet",
                        Value::fromString((dt.str.encoding == CharEncoding::Utf8) ? "H5T_CSET_UTF8" : "H5T_CSET_ASCII", mr));
-        strSt.setField(0, "CharacterType", Value::fromString("H5T_C_S1", mr));
+        structs::setField(strSt, 0, "CharacterType", Value::fromString("H5T_C_S1", mr));
         typeField = keel::move(strSt);
     } else if (dt.kind == TypeClass::Compound) {
-        Value cmpSt = Value::structure(mr);
+        Value cmpSt = structs::create(mr);
         if (dt.members.empty()) {
-            cmpSt.setField(0, "Member", Value::Empty);
+            structs::setField(cmpSt, 0, "Member", Value::Empty);
         } else {
-            Value memArr = Value::structArray(dt.members.size(), 1u, mr);
+            Value memArr = structs::createArray(dt.members.size(), 1u, mr);
             for (keel::usize m = 0; m < dt.members.size(); ++m) {
-                memArr.setField(m, "Name", Value::fromString(dt.members[m].name.as_ref(), mr));
-                memArr.setField(m, "Datatype",
+                structs::setField(memArr, m, "Name", Value::fromString(dt.members[m].name.as_ref(), mr));
+                structs::setField(memArr, m, "Datatype",
                                 dt.members[m].type ? buildDatatypeInfoStruct(*dt.members[m].type, "", nullptr, mr)
                                                    : Value::Empty);
             }
-            cmpSt.setField(0, "Member", keel::move(memArr));
+            structs::setField(cmpSt, 0, "Member", keel::move(memArr));
         }
         typeField = keel::move(cmpSt);
     } else if (dt.kind == TypeClass::Enum) {
-        Value enSt = Value::structure(mr);
-        enSt.setField(0, "Type",
+        Value enSt = structs::create(mr);
+        structs::setField(enSt, 0, "Type",
                       dt.base_type ? Value::fromString(hdf5StandardTypeName(*dt.base_type, mr).as_ref(), mr)
                                    : Value::fromString("", mr));
         if (dt.enum_members.empty()) {
-            enSt.setField(0, "Member", Value::Empty);
+            structs::setField(enSt, 0, "Member", Value::Empty);
         } else {
-            Value memArr = Value::structArray(dt.enum_members.size(), 1u, mr);
+            Value memArr = structs::createArray(dt.enum_members.size(), 1u, mr);
             for (keel::usize m = 0; m < dt.enum_members.size(); ++m) {
-                memArr.setField(m, "Name", Value::fromString(dt.enum_members[m].name.as_ref(), mr));
+                structs::setField(memArr, m, "Name", Value::fromString(dt.enum_members[m].name.as_ref(), mr));
                 keel::f64 numVal = 0.0;
                 if (dt.base_type && dt.enum_members[m].raw_value.size() == dt.base_type->byte_size) {
                     keel::discard(convert_elements(*dt.base_type, dt.enum_members[m].raw_value.as_ref(), Datatype::float64(),
                                            keel::MutByteRef(reinterpret_cast<keel::u8 *>(&numVal), 8u), 1u));
                 }
-                memArr.setField(m, "Value", Value::scalar(numVal, mr));
+                structs::setField(memArr, m, "Value", Value::scalar(numVal, mr));
             }
-            enSt.setField(0, "Member", keel::move(memArr));
+            structs::setField(enSt, 0, "Member", keel::move(memArr));
         }
         typeField = keel::move(enSt);
     } else if (dt.kind == TypeClass::VarLen && dt.base_type) {
         typeField = buildDatatypeInfoStruct(*dt.base_type, "", nullptr, mr);
         reportedSize = 16u;
     } else if (dt.kind == TypeClass::Array && dt.base_type) {
-        Value arSt = Value::structure(mr);
-        arSt.setField(0, "Dims", cDimsToInfoRowVector(dt.array_dims.as_ref(), mr));
-        arSt.setField(0, "Datatype", buildDatatypeInfoStruct(*dt.base_type, "", nullptr, mr));
+        Value arSt = structs::create(mr);
+        structs::setField(arSt, 0, "Dims", cDimsToInfoRowVector(dt.array_dims.as_ref(), mr));
+        structs::setField(arSt, 0, "Datatype", buildDatatypeInfoStruct(*dt.base_type, "", nullptr, mr));
         typeField = keel::move(arSt);
     } else if (dt.kind == TypeClass::Opaque) {
-        Value opSt = Value::structure(mr);
-        opSt.setField(0, "Length", Value::scalar(keel::as<keel::f64>(dt.byte_size), mr));
-        opSt.setField(0, "Tag", Value::fromString(dt.opaque_tag.as_ref(), mr));
+        Value opSt = structs::create(mr);
+        structs::setField(opSt, 0, "Length", Value::scalar(keel::as<keel::f64>(dt.byte_size), mr));
+        structs::setField(opSt, 0, "Tag", Value::fromString(dt.opaque_tag.as_ref(), mr));
         typeField = keel::move(opSt);
     } else {
         typeField = Value::fromString(hdf5StandardTypeName(dt, mr).as_ref(), mr);
     }
 
-    st.setField(0, "Type", keel::move(typeField));
-    st.setField(0, "Size", Value::scalar(keel::as<keel::f64>(reportedSize), mr));
-    st.setField(0, "Attributes", optCdt ? buildAttributesStructArray(*optCdt, mr) : Value::Empty);
+    structs::setField(st, 0, "Type", keel::move(typeField));
+    structs::setField(st, 0, "Size", Value::scalar(keel::as<keel::f64>(reportedSize), mr));
+    structs::setField(st, 0, "Attributes", optCdt ? buildAttributesStructArray(*optCdt, mr) : Value::Empty);
     return st;
 }
 
@@ -166,54 +167,54 @@ Value buildDatasetInfoStruct(const keel::hdf5::Dataset &ds, keel::StringRef leaf
     const auto &sp = spRes.value();
     const auto &di = infRes.value();
 
-    Value st = Value::structure(mr);
+    Value st = structs::create(mr);
     if (includeFilename) {
-        st.setField(0, "Filename", Value::fromString(filenameStr, mr));
+        structs::setField(st, 0, "Filename", Value::fromString(filenameStr, mr));
     }
-    st.setField(0, "Name", Value::fromString(leafName, mr));
-    st.setField(0, "Datatype", buildDatatypeInfoStruct(dt, "", nullptr, mr));
-    st.setField(0, "Dataspace", buildDataspaceInfoStruct(sp, mr));
+    structs::setField(st, 0, "Name", Value::fromString(leafName, mr));
+    structs::setField(st, 0, "Datatype", buildDatatypeInfoStruct(dt, "", nullptr, mr));
+    structs::setField(st, 0, "Dataspace", buildDataspaceInfoStruct(sp, mr));
 
     if (di.layout == keel::hdf5::LayoutClass::Chunked && !di.chunk_dims.empty()) {
-        st.setField(0, "ChunkSize", cDimsToInfoRowVector(di.chunk_dims.as_ref(), mr));
+        structs::setField(st, 0, "ChunkSize", cDimsToInfoRowVector(di.chunk_dims.as_ref(), mr));
     } else {
-        st.setField(0, "ChunkSize", Value::Empty);
+        structs::setField(st, 0, "ChunkSize", Value::Empty);
     }
 
     if (di.has_fill_value && dt.is_vlen_string() && di.has_string_fill_value) {
-        st.setField(0, "FillValue", strings::scalar(di.string_fill_value.as_ref(), mr));
+        structs::setField(st, 0, "FillValue", strings::scalar(di.string_fill_value.as_ref(), mr));
     } else if (di.has_fill_value && !di.fill_value.empty()) {
         const keel::usize oneDims[2] = {1u, 1u};
-        st.setField(0, "FillValue",
+        structs::setField(st, 0, "FillValue",
                     decodeMemoryElementsToValue(dt, di.fill_value.as_ref(),
                                                 keel::ArrayRef<const keel::usize>(oneDims, 2u), nullptr, nullptr,
                                                 nullptr, /*scalarFixedStrAsChar=*/true, mr, "h5info"));
     } else {
-        st.setField(0, "FillValue", Value::Empty);
+        structs::setField(st, 0, "FillValue", Value::Empty);
     }
 
     if (di.filters.empty()) {
-        st.setField(0, "Filters", Value::Empty);
+        structs::setField(st, 0, "Filters", Value::Empty);
     } else {
-        Value fArr = Value::structArray(di.filters.size(), 1u, mr);
+        Value fArr = structs::createArray(di.filters.size(), 1u, mr);
         for (keel::usize i = 0; i < di.filters.size(); ++i) {
             const auto &fs = di.filters.filters[i];
-            fArr.setField(i, "Name", Value::fromString(fs.name.as_ref(), mr));
+            structs::setField(fArr, i, "Name", Value::fromString(fs.name.as_ref(), mr));
             if (fs.cd_values.empty()) {
-                fArr.setField(i, "Data", Value::Empty);
+                structs::setField(fArr, i, "Data", Value::Empty);
             } else {
                 Value cdCol = Value::matrix(fs.cd_values.size(), 1u, ValueType::DOUBLE, mr);
                 keel::f64 *dst = cdCol.doubleDataMut();
                 for (keel::usize k = 0; k < fs.cd_values.size(); ++k) {
                     dst[k] = keel::as<keel::f64>(fs.cd_values[k]);
                 }
-                fArr.setField(i, "Data", keel::move(cdCol));
+                structs::setField(fArr, i, "Data", keel::move(cdCol));
             }
         }
-        st.setField(0, "Filters", keel::move(fArr));
+        structs::setField(st, 0, "Filters", keel::move(fArr));
     }
 
-    st.setField(0, "Attributes", buildAttributesStructArray(ds, mr));
+    structs::setField(st, 0, "Attributes", buildAttributesStructArray(ds, mr));
     return st;
 }
 
@@ -242,23 +243,23 @@ Value buildGroupInfoRecursive(const keel::hdf5::Group &grp, keel::StringRef full
     for (keel::usize i = 0; i < links.size(); ++i) {
         const LinkInfo &li = links[i];
         if (li.type == LinkType::Soft) {
-            Value lst = Value::structure(mr);
-            lst.setField(0, "Name", Value::fromString(li.name.as_ref(), mr));
-            lst.setField(0, "Type", Value::fromString("soft link", mr));
+            Value lst = structs::create(mr);
+            structs::setField(lst, 0, "Name", Value::fromString(li.name.as_ref(), mr));
+            structs::setField(lst, 0, "Type", Value::fromString("soft link", mr));
             Value c = cells::create(1u, 1u, mr);
             cells::atMut(c, 0) = Value::fromString(li.soft_target.as_ref(), mr);
-            lst.setField(0, "Value", keel::move(c));
+            structs::setField(lst, 0, "Value", keel::move(c));
             childLinks.push_back(keel::move(lst));
             continue;
         }
         if (li.type == LinkType::External) {
-            Value lst = Value::structure(mr);
-            lst.setField(0, "Name", Value::fromString(li.name.as_ref(), mr));
-            lst.setField(0, "Type", Value::fromString("external link", mr));
+            Value lst = structs::create(mr);
+            structs::setField(lst, 0, "Name", Value::fromString(li.name.as_ref(), mr));
+            structs::setField(lst, 0, "Type", Value::fromString("external link", mr));
             Value c = cells::create(1u, 2u, mr);
             cells::atMut(c, 0) = Value::fromString(li.ext_file.as_ref(), mr);
             cells::atMut(c, 1) = Value::fromString(li.ext_object_path.as_ref(), mr);
-            lst.setField(0, "Value", keel::move(c));
+            structs::setField(lst, 0, "Value", keel::move(c));
             childLinks.push_back(keel::move(lst));
             continue;
         }
@@ -274,12 +275,12 @@ Value buildGroupInfoRecursive(const keel::hdf5::Group &grp, keel::StringRef full
         }
 
         if (const keel::String *firstPath = visitedAddrs.get(li.target_addr)) {
-            Value lst = Value::structure(mr);
-            lst.setField(0, "Name", Value::fromString(li.name.as_ref(), mr));
-            lst.setField(0, "Type", Value::fromString("hard link", mr));
+            Value lst = structs::create(mr);
+            structs::setField(lst, 0, "Name", Value::fromString(li.name.as_ref(), mr));
+            structs::setField(lst, 0, "Type", Value::fromString("hard link", mr));
             Value c = cells::create(1u, 1u, mr);
             cells::atMut(c, 0) = Value::fromString(firstPath->as_ref(), mr);
-            lst.setField(0, "Value", keel::move(c));
+            structs::setField(lst, 0, "Value", keel::move(c));
             childLinks.push_back(keel::move(lst));
             continue;
         }
@@ -319,26 +320,26 @@ Value buildGroupInfoRecursive(const keel::hdf5::Group &grp, keel::StringRef full
 
     auto packStructColumn = [&](keel::Array<Value> &items) -> Value {
         if (items.empty()) return Value::Empty;
-        Value sa = Value::structArray(items.size(), 1u, mr);
-        const auto fields = items[0].fieldNamesInOrder(mr);
+        Value sa = structs::createArray(items.size(), 1u, mr);
+        const auto fields = structs::fieldNamesInOrder(items[0], mr);
         for (keel::usize r = 0; r < items.size(); ++r) {
             for (keel::usize f = 0; f < fields.size(); ++f) {
-                sa.setField(r, fields[f].as_ref(), items[r].field(fields[f].as_ref()));
+                structs::setField(sa, r, fields[f].as_ref(), structs::field(items[r], fields[f].as_ref()));
             }
         }
         return sa;
     };
 
-    Value st = Value::structure(mr);
+    Value st = structs::create(mr);
     if (includeFilename) {
-        st.setField(0, "Filename", Value::fromString(filenameStr, mr));
+        structs::setField(st, 0, "Filename", Value::fromString(filenameStr, mr));
     }
-    st.setField(0, "Name", Value::fromString(fullGroupPath, mr));
-    st.setField(0, "Groups", packStructColumn(childGroups));
-    st.setField(0, "Datasets", packStructColumn(childDatasets));
-    st.setField(0, "Datatypes", packStructColumn(childDatatypes));
-    st.setField(0, "Links", packStructColumn(childLinks));
-    st.setField(0, "Attributes", buildAttributesStructArray(grp, mr));
+    structs::setField(st, 0, "Name", Value::fromString(fullGroupPath, mr));
+    structs::setField(st, 0, "Groups", packStructColumn(childGroups));
+    structs::setField(st, 0, "Datasets", packStructColumn(childDatasets));
+    structs::setField(st, 0, "Datatypes", packStructColumn(childDatatypes));
+    structs::setField(st, 0, "Links", packStructColumn(childLinks));
+    structs::setField(st, 0, "Attributes", buildAttributesStructArray(grp, mr));
     return st;
 }
 
@@ -388,7 +389,7 @@ void formatAttributesDisp(keel::String &out, const Value &attrs, keel::usize dep
     appendIndent(out, depth);
     out.append("Attributes:\n");
     for (keel::usize i = 0; i < attrs.numel(); ++i) {
-        const auto &elem = attrs.structArrayElem(i);
+        const auto &elem = structs::arrayElem(attrs, i);
         const Value *nm = elem.get(keel::String("Name"));
         const Value *vl = elem.get(keel::String("Value"));
         appendIndent(out, depth + 1u);
@@ -411,13 +412,13 @@ void formatAttributesDisp(keel::String &out, const Value &attrs, keel::usize dep
 
 void formatDatasetDisp(keel::String &out, const Value &dsInfo, bool minMode, keel::usize depth)
 {
-    const keel::StringRef nm = dsInfo.field("Name").asStringRef();
+    const keel::StringRef nm = structs::field(dsInfo, "Name").asStringRef();
     appendIndent(out, depth);
     out.append(keel::format("Dataset '{}' \n", nm));
     if (minMode) return;
 
-    const Value &sp = dsInfo.field("Dataspace");
-    const keel::StringRef spType = sp.field("Type").asStringRef();
+    const Value &sp = structs::field(dsInfo, "Dataspace");
+    const keel::StringRef spType = structs::field(sp, "Type").asStringRef();
     appendIndent(out, depth + 1u);
     out.append("Size:  ");
     if (spType == "scalar") {
@@ -425,20 +426,20 @@ void formatDatasetDisp(keel::String &out, const Value &dsInfo, bool minMode, kee
     } else if (spType == "null") {
         out.append("null\n");
     } else {
-        appendSizeVec(out, sp.field("Size"));
+        appendSizeVec(out, structs::field(sp, "Size"));
         out.push_back('\n');
         appendIndent(out, depth + 1u);
         out.append("MaxSize:  ");
-        appendSizeVec(out, sp.field("MaxSize"));
+        appendSizeVec(out, structs::field(sp, "MaxSize"));
         out.push_back('\n');
     }
 
-    const Value &dt = dsInfo.field("Datatype");
-    const keel::StringRef dtCls = dt.field("Class").asStringRef();
+    const Value &dt = structs::field(dsInfo, "Datatype");
+    const keel::StringRef dtCls = structs::field(dt, "Class").asStringRef();
     appendIndent(out, depth + 1u);
     out.append("Datatype:   ");
-    if (dt.field("Type").type() == ValueType::CHAR) {
-        const keel::StringRef tstr = dt.field("Type").asStringRef();
+    if (structs::field(dt, "Type").type() == ValueType::CHAR) {
+        const keel::StringRef tstr = structs::field(dt, "Type").asStringRef();
         out.append(tstr);
         const keel::StringRef hint = refClassHintForHdf5(tstr);
         if (!hint.empty()) {
@@ -449,7 +450,7 @@ void formatDatasetDisp(keel::String &out, const Value &dsInfo, bool minMode, kee
     }
     out.push_back('\n');
 
-    const Value &cs = dsInfo.field("ChunkSize");
+    const Value &cs = structs::field(dsInfo, "ChunkSize");
     if (!cs.isEmpty()) {
         appendIndent(out, depth + 1u);
         out.append("ChunkSize:  ");
@@ -457,13 +458,13 @@ void formatDatasetDisp(keel::String &out, const Value &dsInfo, bool minMode, kee
         out.push_back('\n');
     }
 
-    const Value &filts = dsInfo.field("Filters");
+    const Value &filts = structs::field(dsInfo, "Filters");
     if (!filts.isEmpty() && filts.isStruct()) {
         appendIndent(out, depth + 1u);
         out.append("Filters:  ");
         for (keel::usize i = 0; i < filts.numel(); ++i) {
             if (i > 0u) out.append(", ");
-            const auto &fe = filts.structArrayElem(i);
+            const auto &fe = structs::arrayElem(filts, i);
             const Value *fnm = fe.get(keel::String("Name"));
             const Value *fdt = fe.get(keel::String("Data"));
             const keel::StringRef fname = fnm ? fnm->asStringRef() : keel::StringRef{};
@@ -476,7 +477,7 @@ void formatDatasetDisp(keel::String &out, const Value &dsInfo, bool minMode, kee
         out.push_back('\n');
     }
 
-    const Value &fv = dsInfo.field("FillValue");
+    const Value &fv = structs::field(dsInfo, "FillValue");
     if (!fv.isEmpty()) {
         if (fv.isNumeric() && fv.numel() == 1u) {
             appendIndent(out, depth + 1u);
@@ -491,21 +492,21 @@ void formatDatasetDisp(keel::String &out, const Value &dsInfo, bool minMode, kee
         }
     }
 
-    formatAttributesDisp(out, dsInfo.field("Attributes"), depth + 1u);
+    formatAttributesDisp(out, structs::field(dsInfo, "Attributes"), depth + 1u);
 }
 
 void formatGroupDisp(keel::String &out, const Value &grpInfo, bool minMode, keel::usize depth)
 {
     appendIndent(out, depth);
-    out.append(keel::format("Group '{}' \n", grpInfo.field("Name").asStringRef()));
+    out.append(keel::format("Group '{}' \n", structs::field(grpInfo, "Name").asStringRef()));
     if (!minMode) {
-        formatAttributesDisp(out, grpInfo.field("Attributes"), depth + 1u);
+        formatAttributesDisp(out, structs::field(grpInfo, "Attributes"), depth + 1u);
     }
 
-    const Value &links = grpInfo.field("Links");
+    const Value &links = structs::field(grpInfo, "Links");
     if (!links.isEmpty() && links.isStruct()) {
         for (keel::usize i = 0; i < links.numel(); ++i) {
-            const auto &le = links.structArrayElem(i);
+            const auto &le = structs::arrayElem(links, i);
             const Value *lnm = le.get(keel::String("Name"));
             appendIndent(out, depth + 1u);
             out.append(keel::format("Link '{}'\n", lnm ? lnm->asStringRef() : keel::StringRef{}));
@@ -522,35 +523,35 @@ void formatGroupDisp(keel::String &out, const Value &grpInfo, bool minMode, keel
         }
     }
 
-    const Value &dtypes = grpInfo.field("Datatypes");
+    const Value &dtypes = structs::field(grpInfo, "Datatypes");
     if (!dtypes.isEmpty() && dtypes.isStruct()) {
         for (keel::usize i = 0; i < dtypes.numel(); ++i) {
-            const auto &de = dtypes.structArrayElem(i);
+            const auto &de = structs::arrayElem(dtypes, i);
             const Value *dnm = de.get(keel::String("Name"));
             appendIndent(out, depth + 1u);
             out.append(keel::format("Datatype '{}'\n", dnm ? dnm->asStringRef() : keel::StringRef{}));
         }
     }
 
-    const Value &dsets = grpInfo.field("Datasets");
+    const Value &dsets = structs::field(grpInfo, "Datasets");
     if (!dsets.isEmpty() && dsets.isStruct()) {
         for (keel::usize i = 0; i < dsets.numel(); ++i) {
-            Value sub = Value::structure();
-            const auto &de = dsets.structArrayElem(i);
+            Value sub = structs::create();
+            const auto &de = structs::arrayElem(dsets, i);
             for (const auto &kv : de) {
-                sub.setField(0, kv.key.as_ref(), kv.value);
+                structs::setField(sub, 0, kv.key.as_ref(), kv.value);
             }
             formatDatasetDisp(out, sub, minMode, depth + 1u);
         }
     }
 
-    const Value &grps = grpInfo.field("Groups");
+    const Value &grps = structs::field(grpInfo, "Groups");
     if (!grps.isEmpty() && grps.isStruct()) {
         for (keel::usize i = 0; i < grps.numel(); ++i) {
-            Value sub = Value::structure();
-            const auto &ge = grps.structArrayElem(i);
+            Value sub = structs::create();
+            const auto &ge = structs::arrayElem(grps, i);
             for (const auto &kv : ge) {
-                sub.setField(0, kv.key.as_ref(), kv.value);
+                structs::setField(sub, 0, kv.key.as_ref(), kv.value);
             }
             formatGroupDisp(out, sub, minMode, depth + 1u);
         }
@@ -623,7 +624,7 @@ Value h5info(const Value &filename, const Value &location, keel::ArrayRef<Value>
         auto innerDt = dtRes->datatype(mr);
         if (!innerDt.is_ok()) throwFromKeelError("h5info", innerDt.error(), trimmed);
         Value st = buildDatatypeInfoStruct(*innerDt, trimmed, &dtRes.value(), mr);
-        st.setField(0, "Filename", Value::fromString(resolvedFilename.as_ref(), mr));
+        structs::setField(st, 0, "Filename", Value::fromString(resolvedFilename.as_ref(), mr));
         return st;
     }
     throwH5Error("h5info", "unsupported HDF5 object type");
@@ -678,12 +679,12 @@ void h5disp(const Value &filename, keel::FunctionRef<void(keel::StringRef)> out,
     keel::String text(mr);
     text.append(keel::format("HDF5 {} \n", baseName.empty() ? userFilename.as_ref() : baseName));
 
-    if (infoVal.hasField("Groups")) {
+    if (structs::hasField(infoVal, "Groups")) {
         formatGroupDisp(text, infoVal, minMode, 0u);
-    } else if (infoVal.hasField("Dataspace")) {
+    } else if (structs::hasField(infoVal, "Dataspace")) {
         formatDatasetDisp(text, infoVal, minMode, 0u);
     } else {
-        text.append(keel::format("Datatype '{}'\n", infoVal.field("Name").asStringRef()));
+        text.append(keel::format("Datatype '{}'\n", structs::field(infoVal, "Name").asStringRef()));
     }
 
     if (out) {

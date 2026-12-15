@@ -4,6 +4,7 @@
 
 #include "hdf5_low_helpers.hpp"
 #include <numkit/value/cell_ops.hpp>
+#include <numkit/value/struct_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -163,12 +164,12 @@ void h5l_get_info(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Val
     auto li = tgt.baseGroup.link_info(tgt.relPath.as_ref(), mr);
     if (!li.is_ok()) throwFromKeelError("H5L.get_info", li.error());
 
-    Value st = Value::structure(mr);
-    st.setField(0, "type", Value::scalar(keel::as<keel::f64>(keel::to_underlying(li->type)), mr));
-    st.setField(0, "corder_valid", Value::logicalScalar(li->creation_order_valid, mr));
-    st.setField(0, "corder", Value::scalar(keel::as<keel::f64>(li->creation_order), mr));
-    st.setField(0, "cset", Value::scalar((li->name_encoding == keel::hdf5::CharEncoding::Utf8) ? 1.0 : 0.0, mr));
-    st.setField(0, "address",
+    Value st = numkit::structs::create(mr);
+    numkit::structs::setField(st, 0, "type", Value::scalar(keel::as<keel::f64>(keel::to_underlying(li->type)), mr));
+    numkit::structs::setField(st, 0, "corder_valid", Value::logicalScalar(li->creation_order_valid, mr));
+    numkit::structs::setField(st, 0, "corder", Value::scalar(keel::as<keel::f64>(li->creation_order), mr));
+    numkit::structs::setField(st, 0, "cset", Value::scalar((li->name_encoding == keel::hdf5::CharEncoding::Utf8) ? 1.0 : 0.0, mr));
+    numkit::structs::setField(st, 0, "address",
                 (li->type == keel::hdf5::LinkType::Hard) ? Value::scalar(keel::as<keel::f64>(li->target_addr), mr)
                                                          : Value::Empty);
     outs[0] = keel::move(st);

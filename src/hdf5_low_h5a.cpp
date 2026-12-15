@@ -5,6 +5,7 @@
 #include "hdf5_low_helpers.hpp"
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/string_ops.hpp>
+#include <numkit/value/struct_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -14,11 +15,11 @@ Value buildAttrInfoStruct(const keel::hdf5::Attribute &attr, keel::Allocator *mr
 {
     auto ai = attr.info(mr);
     if (!ai.is_ok()) throwFromKeelError(fnName, ai.error());
-    Value st = Value::structure(mr);
-    st.setField(0, "corder_valid", Value::logicalScalar(ai->creation_order_valid, mr));
-    st.setField(0, "corder", Value::scalar(keel::as<keel::f64>(ai->creation_order), mr));
-    st.setField(0, "cset", Value::scalar((ai->name_encoding == keel::hdf5::CharEncoding::Utf8) ? 1.0 : 0.0, mr));
-    st.setField(0, "data_size", Value::scalar(keel::as<keel::f64>(ai->data_size_bytes), mr));
+    Value st = numkit::structs::create(mr);
+    numkit::structs::setField(st, 0, "corder_valid", Value::logicalScalar(ai->creation_order_valid, mr));
+    numkit::structs::setField(st, 0, "corder", Value::scalar(keel::as<keel::f64>(ai->creation_order), mr));
+    numkit::structs::setField(st, 0, "cset", Value::scalar((ai->name_encoding == keel::hdf5::CharEncoding::Utf8) ? 1.0 : 0.0, mr));
+    numkit::structs::setField(st, 0, "data_size", Value::scalar(keel::as<keel::f64>(ai->data_size_bytes), mr));
     return st;
 }
 

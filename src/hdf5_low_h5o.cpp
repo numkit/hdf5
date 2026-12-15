@@ -3,6 +3,7 @@
 // Low-level HDF5 `H5O` Object operations (20/20) and deep object copy engine.
 
 #include "hdf5_low_helpers.hpp"
+#include <numkit/value/struct_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -380,23 +381,23 @@ void buildH5OInfoValue(H5IdPayload &p, keel::MutArrayRef<Value> outs, CallContex
     else if (oi->type == keel::hdf5::ObjectType::Dataset) h5oType = 1;
     else if (oi->type == keel::hdf5::ObjectType::CommittedDatatype) h5oType = 2;
 
-    Value hdrSt = Value::structure(mr);
-    hdrSt.setField(0, "version", Value::scalar(keel::as<keel::f64>(oi->ohdr_version), mr));
-    hdrSt.setField(0, "nmesgs", Value::scalar(4.0, mr));
-    hdrSt.setField(0, "nchunks", Value::scalar(1.0, mr));
-    hdrSt.setField(0, "flags", Value::scalar(0.0, mr));
+    Value hdrSt = numkit::structs::create(mr);
+    numkit::structs::setField(hdrSt, 0, "version", Value::scalar(keel::as<keel::f64>(oi->ohdr_version), mr));
+    numkit::structs::setField(hdrSt, 0, "nmesgs", Value::scalar(4.0, mr));
+    numkit::structs::setField(hdrSt, 0, "nchunks", Value::scalar(1.0, mr));
+    numkit::structs::setField(hdrSt, 0, "flags", Value::scalar(0.0, mr));
 
-    Value st = Value::structure(mr);
-    st.setField(0, "fileno", Value::scalar(0.0, mr));
-    st.setField(0, "addr", Value::scalar(keel::as<keel::f64>(oi->addr), mr));
-    st.setField(0, "type", Value::scalar(keel::as<keel::f64>(h5oType), mr));
-    st.setField(0, "rc", Value::scalar(keel::as<keel::f64>(oi->ref_count), mr));
-    st.setField(0, "num_attrs", Value::scalar(keel::as<keel::f64>(oi->num_attrs), mr));
-    st.setField(0, "atime", Value::scalar(keel::as<keel::f64>(oi->atime), mr));
-    st.setField(0, "mtime", Value::scalar(keel::as<keel::f64>(oi->mtime), mr));
-    st.setField(0, "ctime", Value::scalar(keel::as<keel::f64>(oi->ctime), mr));
-    st.setField(0, "btime", Value::scalar(keel::as<keel::f64>(oi->btime), mr));
-    st.setField(0, "hdr", keel::move(hdrSt));
+    Value st = numkit::structs::create(mr);
+    numkit::structs::setField(st, 0, "fileno", Value::scalar(0.0, mr));
+    numkit::structs::setField(st, 0, "addr", Value::scalar(keel::as<keel::f64>(oi->addr), mr));
+    numkit::structs::setField(st, 0, "type", Value::scalar(keel::as<keel::f64>(h5oType), mr));
+    numkit::structs::setField(st, 0, "rc", Value::scalar(keel::as<keel::f64>(oi->ref_count), mr));
+    numkit::structs::setField(st, 0, "num_attrs", Value::scalar(keel::as<keel::f64>(oi->num_attrs), mr));
+    numkit::structs::setField(st, 0, "atime", Value::scalar(keel::as<keel::f64>(oi->atime), mr));
+    numkit::structs::setField(st, 0, "mtime", Value::scalar(keel::as<keel::f64>(oi->mtime), mr));
+    numkit::structs::setField(st, 0, "ctime", Value::scalar(keel::as<keel::f64>(oi->ctime), mr));
+    numkit::structs::setField(st, 0, "btime", Value::scalar(keel::as<keel::f64>(oi->btime), mr));
+    numkit::structs::setField(st, 0, "hdr", keel::move(hdrSt));
     outs[0] = keel::move(st);
 }
 

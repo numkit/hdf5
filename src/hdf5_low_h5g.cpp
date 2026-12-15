@@ -3,6 +3,7 @@
 // Low-level HDF5 `H5G` group operations and mount/location resolution helpers.
 
 #include "hdf5_low_helpers.hpp"
+#include <numkit/value/struct_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -235,11 +236,11 @@ void h5g_get_info(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Val
         if (fbox->mounts[i].parentGroupAddr == grp.addr()) isMounted = true;
     }
 
-    Value st = Value::structure(mr);
-    st.setField(0, "storage_type", Value::scalar(giRes->dense_storage ? 2.0 : 1.0, mr));
-    st.setField(0, "nlinks", Value::scalar(keel::as<keel::f64>(giRes->num_links), mr));
-    st.setField(0, "max_corder", Value::scalar(keel::as<keel::f64>(giRes->max_creation_order), mr));
-    st.setField(0, "mounted", Value::scalar(isMounted ? 1.0 : 0.0, mr));
+    Value st = numkit::structs::create(mr);
+    numkit::structs::setField(st, 0, "storage_type", Value::scalar(giRes->dense_storage ? 2.0 : 1.0, mr));
+    numkit::structs::setField(st, 0, "nlinks", Value::scalar(keel::as<keel::f64>(giRes->num_links), mr));
+    numkit::structs::setField(st, 0, "max_corder", Value::scalar(keel::as<keel::f64>(giRes->max_creation_order), mr));
+    numkit::structs::setField(st, 0, "mounted", Value::scalar(isMounted ? 1.0 : 0.0, mr));
     outs[0] = keel::move(st);
 }
 
@@ -365,15 +366,15 @@ void h5g_get_objinfo(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<
     const keel::String name = requireScalarText(args[1], "H5G.get_objinfo", "name");
     const bool follow = args[2].isLogical() ? args[2].toBool() : (args[2].toScalar() != 0.0);
 
-    Value st = Value::structure(mr);
+    Value st = numkit::structs::create(mr);
     if (!follow && name != "." && !name.empty()) {
         if (auto li = grp.link_info(name.as_ref(), mr); li.is_ok() && li->type == keel::hdf5::LinkType::Soft) {
-            st.setField(0, "fileno", Value::matrix(1u, 2u, ValueType::DOUBLE, mr));
-            st.setField(0, "objno", Value::matrix(1u, 2u, ValueType::DOUBLE, mr));
-            st.setField(0, "nlink", Value::scalar(1.0, mr));
-            st.setField(0, "type", Value::scalar(3.0, mr));
-            st.setField(0, "mtime", Value::scalar(0.0, mr));
-            st.setField(0, "linklen", Value::scalar(keel::as<keel::f64>(li->soft_target.size() + 1u), mr));
+            numkit::structs::setField(st, 0, "fileno", Value::matrix(1u, 2u, ValueType::DOUBLE, mr));
+            numkit::structs::setField(st, 0, "objno", Value::matrix(1u, 2u, ValueType::DOUBLE, mr));
+            numkit::structs::setField(st, 0, "nlink", Value::scalar(1.0, mr));
+            numkit::structs::setField(st, 0, "type", Value::scalar(3.0, mr));
+            numkit::structs::setField(st, 0, "mtime", Value::scalar(0.0, mr));
+            numkit::structs::setField(st, 0, "linklen", Value::scalar(keel::as<keel::f64>(li->soft_target.size() + 1u), mr));
             outs[0] = keel::move(st);
             return;
         }
@@ -391,12 +392,12 @@ void h5g_get_objinfo(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<
     objno.doubleDataMut()[0] = keel::as<keel::f64>(oi->addr & 0xFFFFFFFFULL);
     objno.doubleDataMut()[1] = keel::as<keel::f64>(oi->addr >> 32u);
 
-    st.setField(0, "fileno", Value::matrix(1u, 2u, ValueType::DOUBLE, mr));
-    st.setField(0, "objno", keel::move(objno));
-    st.setField(0, "nlink", Value::scalar(keel::as<keel::f64>(oi->ref_count), mr));
-    st.setField(0, "type", Value::scalar(h5gType, mr));
-    st.setField(0, "mtime", Value::scalar(keel::as<keel::f64>(oi->mtime), mr));
-    st.setField(0, "linklen", Value::scalar(0.0, mr));
+    numkit::structs::setField(st, 0, "fileno", Value::matrix(1u, 2u, ValueType::DOUBLE, mr));
+    numkit::structs::setField(st, 0, "objno", keel::move(objno));
+    numkit::structs::setField(st, 0, "nlink", Value::scalar(keel::as<keel::f64>(oi->ref_count), mr));
+    numkit::structs::setField(st, 0, "type", Value::scalar(h5gType, mr));
+    numkit::structs::setField(st, 0, "mtime", Value::scalar(keel::as<keel::f64>(oi->mtime), mr));
+    numkit::structs::setField(st, 0, "linklen", Value::scalar(0.0, mr));
     outs[0] = keel::move(st);
 }
 

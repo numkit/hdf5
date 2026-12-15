@@ -6,6 +6,7 @@
 #include "hdf5_vfs.hpp"
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/string_ops.hpp>
+#include <numkit/value/struct_ops.hpp>
 
 namespace numkit::hdf5::detail {
 
@@ -251,7 +252,7 @@ Value decodeMemoryElementsToValue(const keel::hdf5::Datatype &dt, keel::ByteRef 
             src = rawBuf.as_ref();
         }
 
-        Value st = Value::structure(mr);
+        Value st = structs::create(mr);
         const keel::usize recStride = dt.byte_size;
         for (keel::usize m = 0; m < dt.members.size(); ++m) {
             const CompoundMember &cm = dt.members[m];
@@ -266,7 +267,7 @@ Value decodeMemoryElementsToValue(const keel::hdf5::Datatype &dt, keel::ByteRef 
             }
             Value fVal = decodeMemoryElementsToValue(*cm.type, fieldBytes.as_ref(), mDims, nullptr, nullptr, nullptr,
                                                      false, mr, fnName);
-            st.setField(0, cm.name.as_ref(), keel::move(fVal));
+            structs::setField(st, 0, cm.name.as_ref(), keel::move(fVal));
         }
         return st;
     }

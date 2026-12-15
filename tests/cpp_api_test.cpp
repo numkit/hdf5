@@ -8,6 +8,7 @@
 #include <numkit/sys/vfs.hpp>
 #include <numkit/value/error.hpp>
 #include <numkit/value/subscripts.hpp>
+#include <numkit/value/struct_ops.hpp>
 
 #include <keel/array.h>
 #include <keel/fs.h>
@@ -114,10 +115,10 @@ TEST(Hdf5CppApiTest, NativeFileRoundtripInfoDispAndAttributes)
     EXPECT_DOUBLE_EQ(gain.toScalar(), 2.25);
 
     const Value info = hdf5::h5info(fVal, dsVal);
-    EXPECT_EQ(info.field("Name").asStringRef(), "mat");
-    EXPECT_DOUBLE_EQ(info.field("FillValue").toScalar(), -7.5);
-    EXPECT_EQ(info.field("Dataspace").field("Size").doubleData()[0], 2.0);
-    EXPECT_EQ(info.field("Dataspace").field("Size").doubleData()[1], 3.0);
+    EXPECT_EQ(numkit::structs::field(info, "Name").asStringRef(), "mat");
+    EXPECT_DOUBLE_EQ(numkit::structs::field(info, "FillValue").toScalar(), -7.5);
+    EXPECT_EQ(numkit::structs::field(numkit::structs::field(info, "Dataspace"), "Size").doubleData()[0], 2.0);
+    EXPECT_EQ(numkit::structs::field(numkit::structs::field(info, "Dataspace"), "Size").doubleData()[1], 3.0);
 
     keel::String dispOut;
     Value dispOpts[2] = {dsVal, Value::fromString("simple")};
@@ -159,7 +160,7 @@ TEST(Hdf5CppApiTest, CallbackFsVirtualFilesystemRoundtrip)
     EXPECT_EQ(gotUnits.asStringRef(), "m/s");
 
     const Value info = hdf5::h5info(fVal, Value(), {}, &fsCtx);
-    EXPECT_EQ(info.field("Name").asStringRef(), "/");
+    EXPECT_EQ(numkit::structs::field(info, "Name").asStringRef(), "/");
 
     keel::String dispOut;
     hdf5::h5disp(

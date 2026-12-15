@@ -6,6 +6,7 @@
 
 #include "hdf5_low_helpers.hpp"
 #include <numkit/value/cell_ops.hpp>
+#include <numkit/value/struct_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -313,10 +314,10 @@ keel::usize computeValueDiskBytes(const Value &v, keel::Allocator *mr, keel::Str
     }
     if (v.isStruct()) {
         if (v.numel() == 0u) return 0u;
-        const auto fields = v.fieldNamesInOrder(mr);
+        const auto fields = numkit::structs::fieldNamesInOrder(v, mr);
         keel::usize perElem = 0u;
         for (keel::usize i = 0; i < fields.size(); ++i) {
-            perElem += computeValueDiskBytes(v.field(fields[i].as_ref()), mr, fnName);
+            perElem += computeValueDiskBytes(numkit::structs::field(v, fields[i].as_ref()), mr, fnName);
         }
         return perElem * v.numel();
     }
@@ -343,14 +344,14 @@ void h5ml_hoffset(keel::ArrayRef<Value> args, keel::usize, keel::MutArrayRef<Val
         throwH5Error("H5ML.hoffset", "first argument must be a struct", "badStruct");
     }
     const keel::String fieldName = requireScalarText(args[1], "H5ML.hoffset", "fieldname");
-    const auto fields = args[0].fieldNamesInOrder(mr);
+    const auto fields = numkit::structs::fieldNamesInOrder(args[0], mr);
     keel::usize offset = 0u;
     for (keel::usize i = 0; i < fields.size(); ++i) {
         if (fields[i].as_ref() == fieldName.as_ref()) {
             outs[0] = Value::scalar(keel::as<keel::f64>(offset), mr);
             return;
         }
-        offset += computeValueDiskBytes(args[0].field(fields[i].as_ref()), mr, "H5ML.hoffset");
+        offset += computeValueDiskBytes(numkit::structs::field(args[0], fields[i].as_ref()), mr, "H5ML.hoffset");
     }
     throwH5Error("H5ML.hoffset", keel::format("field '{}' not found in struct", fieldName.as_ref()), "missingField");
 }

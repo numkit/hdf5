@@ -5,6 +5,7 @@
 #include "hdf5_low_helpers.hpp"
 #include <numkit/value/cell_ops.hpp>
 #include <numkit/value/string_ops.hpp>
+#include <numkit/value/struct_ops.hpp>
 
 namespace numkit::hdf5::low {
 
@@ -21,9 +22,9 @@ void encodeValueForWrite(const Value &data, const keel::hdf5::Datatype &targetDt
         outRaw.resize(numel * stride, 0u);
         for (keel::usize m = 0; m < targetDt.members.size(); ++m) {
             const CompoundMember &cm = targetDt.members[m];
-            if (!cm.type || !data.hasField(cm.name.as_ref())) continue;
+            if (!cm.type || !numkit::structs::hasField(data, cm.name.as_ref())) continue;
             keel::Array<keel::u8> fRaw(mr);
-            encodeValueForWrite(data.field(cm.name.as_ref()), *cm.type, numel, fRaw, mr, fnName);
+            encodeValueForWrite(numkit::structs::field(data, cm.name.as_ref()), *cm.type, numel, fRaw, mr, fnName);
             const keel::usize fSz = cm.type->byte_size;
             for (keel::usize i = 0; i < numel && (i + 1u) * fSz <= fRaw.size(); ++i) {
                 keel::mem_copy(outRaw.data() + i * stride + cm.byte_offset, fRaw.data() + i * fSz, fSz);
